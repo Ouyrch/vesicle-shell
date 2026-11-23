@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>囊泡分割工作台</title>
+<style>
+  :root{
+    --panel:#2f3336; --panel2:#26292b; --canvas:#1d2022; --console:#1a1d1f;
+    --line:#454b4f; --text:#d8dbdd; --muted:#8d9499; --accent:#e8a33d;
+    --ok:#5fbf7a; --err:#e06c6c; --blue:#5aa9e6;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--panel2);color:var(--text);
+       font:12px/1.45 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+  #app{display:grid;grid-template-columns:230px 1fr 306px;
+       grid-template-rows:30px 1fr 138px;height:100vh}
+  #menu{grid-column:1/-1;display:flex;align-items:center;gap:2px;padding:0 8px;
+        background:linear-gradient(#3a3f42,#31363a);border-bottom:1px solid #1b1e20}
+  #menu .brand{font-weight:600;letter-spacing:.3px;margin-right:14px;color:#e8a33d}
+  #menu button{background:transparent;border:0;color:var(--text);padding:4px 10px;font:inherit;cursor:pointer;border-radius:3px}
+  #menu button:hover{background:#4a5055}
+  #menu .spacer{flex:1}
+  #menu .pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:2px 8px}
+  .panel{display:flex;flex-direction:column;background:var(--panel);border-right:1px solid #1b1e20;min-height:0}
+  .panel.right{border-right:0;border-left:1px solid #1b1e20}
+  .ph{display:flex;align-items:center;gap:6px;padding:5px 9px;background:#3a3f42;
+      border-bottom:1px solid #1b1e20;font-weight:600;font-size:11.5px;
+      text-transform:uppercase;letter-spacing:.6px;color:#c9ced2}
+  .scroll{overflow:auto;flex:1;min-height:0}
+  .sec{padding:4px 0}
+  .sec>.title{display:flex;align-items:center;gap:6px;padding:3px 9px;color:#c9ced2}
+  .sec>.title .cnt{color:var(--muted);font-size:11px}
+  .item{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 24px;cursor:pointer;white-space:nowrap;overflow:hidden}
+  .item:hover{background:#3a4045}
+  .item.sel{background:#4a4130;box-shadow:inset 2px 0 0 var(--accent)}
+  .item .nm{overflow:hidden;text-overflow:ellipsis}
+  .tag{font-size:10px;padding:0 5px;border-radius:8px;border:1px solid var(--line);color:var(--muted)}
+  .tag.val{border-color:#7a6a3a;color:#e8c98a}
+  .tag.train{border-color:#3f5a45;color:#9ad3a8}
+  .tag.pred{border-color:#3d4f63;color:#9dc6ea}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+  .dot.on{background:var(--ok)}
+  #center{display:flex;flex-direction:column;background:var(--panel2);min-width:0}
+  #viewbar{display:flex;align-items:center;gap:10px;row-gap:6px;padding:5px 10px;background:#33383c;
+           border-bottom:1px solid #1b1e20;flex-wrap:wrap}
+  #viewbar label{color:var(--muted);display:flex;align-items:center;gap:4px;font-size:11.5px}
+  #viewbar input[type=range]{width:220px;accent-color:var(--accent)}
+  #viewport{flex:1;display:flex;align-items:center;justify-content:center;
+            background:var(--canvas);overflow:hidden;position:relative}
+  #slice{max-width:100%;max-height:100%;image-rendering:pixelated;box-shadow:0 0 24px rgba(0,0,0,.6)}
+  #hint{color:var(--muted);font-size:12.5px;text-align:center;padding:24px;line-height:1.8}
+  #statusbar{padding:4px 10px;background:#2b3034;border-top:1px solid #1b1e20;
+             color:var(--muted);font-size:11.5px;display:flex;gap:16px}
+  .prop{padding:8px 10px;border-bottom:1px solid #3a4045}
+  .prow{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+  .prow .k{color:var(--muted)}
+  .prow .v{color:var(--text);text-align:right;word-break:break-all;max-width:190px}
+  .actions{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px}
+  .btn{background:#3f464b;border:1px solid #545b60;color:var(--text);padding:5px 10px;
+       border-radius:3px;cursor:pointer;font:inherit}
+  .btn:hover{background:#4a5258}
+  .btn.primary{background:var(--accent);border-color:#c98d2e;color:#241a08;font-weight:600}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .chart{padding:6px 10px 10px}
+  .chart svg{width:100%;height:64px;display:block}
+  #console{grid-column:1/-1;display:flex;flex-direction:column;background:var(--console);
+           border-top:1px solid #1b1e20;min-height:0}
+  #ctabs{display:flex;background:#22262a;border-bottom:1px solid #1b1e20}
+  #ctabs div{padding:4px 12px;font-size:11.5px;color:var(--muted);border-right:1px solid #1b1e20}
+  #ctabs div.active{color:var(--text);background:var(--console);box-shadow:inset 0 -2px 0 var(--accent)}
+  #progress{height:12px;background:#15181a;position:relative;display:none}
+  #progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c98d2e,#e8a33d)}
+  #progress>span{position:absolute;inset:0;text-align:center;font-size:10px;line-height:12px;color:#1a1d1f;font-weight:600}
+  #log{flex:1;overflow:auto;padding:6px 10px;color:#a9b0b5;
+       font:11.5px/1.5 "Cascadia Mono",Consolas,monospace;white-space:pre-wrap}
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20}
+  #modal.show{display:flex}
+  .dlg{background:#2f3336;border:1px solid #545b60;border-radius:5px;min-width:460px;max-width:660px;
+       box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .dlg h3{margin:0;padding:9px 14px;background:#3a3f42;border-bottom:1px solid #1b1e20;font-size:12.5px}
+  .dlg .body{padding:12px 14px;display:flex;flex-direction:column;gap:9px;max-height:70vh;overflow:auto}
+  .field{display:flex;align-items:center;gap:10px}
+  .field label{width:96px;color:var(--muted);flex:0 0 auto}
+  .field input[type=text],.field input[type=number],.field select{flex:1;background:#1f2325;border:1px solid var(--line);
+       color:var(--text);padding:5px 7px;border-radius:3px;font:inherit;min-width:0}
+  .field input[type=file]{flex:1;color:var(--muted);min-width:0}
+  .dlg .foot{display:flex;justify-content:flex-end;gap:8px;padding:9px 14px;border-top:1px solid #1b1e20;background:#2b3034}
+  .note{color:var(--muted);font-size:11px;line-height:1.6}
+  .help{width:15px;height:15px;border-radius:50%;border:1px solid var(--line);
+        background:transparent;color:var(--muted);font:10px/1 "Segoe UI";padding:0;
+        cursor:pointer;margin-left:5px;vertical-align:middle}
+  .help:hover{color:#241a08;background:var(--accent);border-color:var(--accent)}
+  #helpModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;
+             align-items:center;justify-content:center;z-index:40}
+  #helpModal.show{display:flex}
+  .hrow{margin-bottom:10px}
+  .hrow .hk{color:var(--accent);font-size:11.5px;font-weight:600;margin-bottom:2px}
+  .hrow .hv{color:var(--text);font-size:12px;line-height:1.65}
+  .hrow code{background:#1f2325;padding:1px 4px;border-radius:3px;font-size:11.5px}
+  .hrow table{border-collapse:collapse;margin-top:4px;font-size:11.5px}
+  .hrow td{border-bottom:1px solid #3a4045;padding:2px 8px 2px 0}
+  table.metrics{border-collapse:collapse;width:100%;font-size:11.5px}
+  table.metrics td{border-bottom:1px solid #3a4045;padding:2px 4px}
+  table.metrics td:last-child{text-align:right;color:#e6e9ea}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="menu">
+    <span class="brand">Vesicle Workbench</span>
+    <button id="mImport">文件 · 导入数据</button>
+    <button id="mPipe" title="导入→训练→预测→扫阈值→评分，一次跑完">流程 · 一键跑通</button>
+    <button id="mTrain">训练 · 新建</button>
+    <button id="mPredict">预测 · 运行</button>
+    <button id="mScore">评分</button>
+    <button id="mNapari">napari</button>
+    <span class="spacer"></span>
+    <span class="pill" id="capsPill">检查环境…</span>
+    <button id="mQuit">退出</button>
+  </div>
+
+  <div class="panel left">
+    <div class="ph">项目</div>
+    <div class="scroll" id="tree"></div>
+  </div>
+
+  <div id="center">
+    <div id="viewbar">
+      <label>切片 z <input type="range" id="zSlider" min="0" max="0" value="0"></label>
+      <span id="zLabel" style="color:var(--text);min-width:96px">—</span>
+      <label><input type="checkbox" id="lPred" checked> 预测</label>
+      <label><input type="checkbox" id="lGT" checked> 标注</label>
+      <label><input type="checkbox" id="lProb"> 概率</label>
+      <button class="btn" id="btnPrev">◀</button>
+      <button class="btn" id="btnNext">▶</button>
+      <button class="btn" id="btnPlay">播放</button>
+      <label style="margin-left:auto"><input type="checkbox" id="mode3d"> 3D 表面</label>
+      <span id="spinBar" style="display:none;gap:6px;align-items:center">
+        <label>方位 <input type="range" id="azSlider" min="0" max="355" value="35" style="width:120px"></label>
+        <button class="btn" id="btnSpin">旋转</button>
+        <button class="btn" id="btnSavePng">存 PNG</button>
+        <button class="btn" id="btnSaveStl">存 STL</button>
+      </span>
+    </div>
+    <div id="viewport">
+      <div id="hint">在左侧选择重建体<br><span style="font-size:11.5px">选中后这里显示切片；预测结果会自动叠加</span></div>
+      <img id="slice" style="display:none" alt="slice">
+    </div>
+    <div id="statusbar">
+      <span id="stVol">未选择体</span>
+      <span id="stPred">无预测</span>
+      <span id="stJob">空闲</span>
+    </div>
+  </div>
+
+  <div class="panel right">
+    <div class="ph">属性 / 操作</div>
+    <div class="scroll" id="props"><div class="prop note">选择左侧任一对象查看属性</div></div>
+  </div>
+
+  <div id="console">
+    <div id="ctabs"><div class="active">控制台</div><div>进度</div></div>
+    <div id="progress"><i></i><span></span></div>
+    <div id="log">就绪。</div>
+  </div>
+</div>
+
+<div id="helpModal"><div class="dlg" style="max-width:560px">
+  <h3 id="helpTitle">参数说明</h3>
+  <div class="body" id="helpBody"></div>
+  <div class="foot"><button class="btn primary" id="helpClose">知道了</button></div>
+</div></div>
+
+<div id="modal"><div class="dlg">
+  <h3 id="dlgTitle">对话框</h3>
+  <div class="body" id="dlgBody"></div>
+  <div class="foot"><button class="btn" id="dlgCancel">取消</button><button class="btn primary" id="dlgOk">确定</button></div>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* One place for every parameter explanation: what it is, the value to start with,
+   a worked example from this project, and the mistake people make. */
+const HELP = {
+  threshold: {
+    title: '阈值',
+    rows: [
+      ['是什么', '模型对每个体素输出 0–1 的"是目标"概率，高于阈值算前景，低于算背景。它决定膜的胖瘦。'],
+      ['推荐值', '0.45（本项目实测：0.45 与 0.50 的 Dice 完全相同 0.639，但 0.45 的 recall 更高、多找回 3% 的膜）。范围 0.35–0.55。'],
+      ['举例', '训练欠拟合（刚训 1 轮）时概率普遍偏低，0.45 会漏很多；此时可临时降到 0.35 看趋势，但别当成最终配置。'],
+      ['常见错误', '把阈值当"精度旋钮"往上调。实测调到 0.6 以上 Dice 单调下降——漏掉的膜比多出来的碎屑更贵。'],
+    ],
+  },
+  minVoxels: {
+    title: '最小对象（体素）',
+    rows: [
+      ['是什么', '后处理时把小于这个体积的连通域当碎屑丢掉。它定义"什么才算一个对象"。'],
+      ['推荐值', '取目标体积的 1/3 左右。膜壳约 1e4 体素 → 1500；半径 10 体素的颗粒约 4000 体素 → 1000；半径 20 体素 → 6000。'],
+      ['举例', '同一个 tomo15：最小对象 1500 → 26 个实例；改成 300 并打开拆分粘连 → 210 个实例。多出来的绝大多数是膜碎片和小碎片，不是新对象。'],
+      ['常见错误', '换小目标却忘了改这个值，结果全部被当碎屑删掉，界面显示"0 个囊泡"——不是模型没学会，是过滤器把它删了。'],
+    ],
+  },
+  split: {
+    title: '拆分粘连',
+    rows: [
+      ['是什么', '相互接触的目标会被连通域算法并成一个。打开后用距离变换找谷底（分水岭）把它们切开。'],
+      ['推荐值', '目标彼此分开 → 关（更快、更保守）；目标常贴在一起（密集成团的颗粒）→ 开。'],
+      ['举例', '本项目的膜网络大量相连，开了会把一个囊泡切成几块，所以默认关闭；换成分散的颗粒时它才划算。'],
+      ['常见错误', '对细长目标（纤维、管）打开：距离变换的谷底会把一根长管切成多段。'],
+    ],
+  },
+  thickness: {
+    title: '预期厚度（体素）',
+    rows: [
+      ['是什么', '只用于标注质检出报告，不参与训练。写进 manifest 的 label_thickness_voxels。'],
+      ['推荐值', '膜壳填 9–22（本项目 7 个体实测：9.1–21.2，中位 12.8）。实心颗粒按直径填，例如 30–60。'],
+      ['举例', 'tomo11 的标注中位厚度约 20 体素（≈165 Å，步长不同测得 19.7–21.2），是七个体里最厚的；它的留出 Dice 也最低（0.627）。厚度异常值得先查。'],
+      ['常见错误', '把它当训练参数——改它不会让模型变好，只会改变标注检查报警的多少。'],
+    ],
+  },
+  target_type: {
+    title: '目标类型',
+    rows: [
+      ['是什么', '记录这次训的是什么形状，决定后续哪条处理链有意义。只写进 runs/ui/<名字>/meta.json，不影响训练本身。'],
+      ['推荐值', '膜、囊泡壁、细胞膜 → 薄壳；颗粒、纤维、衣壳、蛋白复合物 → 实心。'],
+      ['举例', '薄壳才值得点「派生囊泡体」（把围住的腔体变成一个实例）；实心目标直接「导出 CSV/STL」，一个连通域就是一个颗粒。'],
+      ['常见错误', '对实心目标跑派生体：结果为空，因为实心对象没有围出的腔体。'],
+    ],
+  },
+  voxel: {
+    title: '体素尺寸（Å）',
+    rows: [
+      ['是什么', '每个体素对应的物理边长。TIFF 头里没有这个信息，必须手填，否则所有体积/直径都是错的。'],
+      ['推荐值', '用重建时的像素尺寸。本项目 8.28 Å 各向同性。'],
+      ['举例', '填错一倍 → 长度全错 2 倍、体积全错 8 倍。26 个囊泡的中位直径会从 52 nm 变成 26 或 104 nm。'],
+      ['常见错误', '照抄别人的 8.28；或者 bins 2 的重建仍填 8.28（应该是 16.56）。'],
+    ],
+  },
+  epochs: {
+    title: '训练轮次',
+    rows: [
+      ['是什么', '整份训练数据完整过一遍算一轮。本项目 800 个 patch/轮，约 15 秒/轮。'],
+      ['推荐值', '60 轮（约 15 分钟）。监控 surface_dice，连续 25 轮不升会自动早停。'],
+      ['举例', '刚训 1 轮的模型 Dice 只有 0.45 左右——这是用来验证流水线能不能跑通的，不是可用模型。'],
+      ['常见错误', '以为轮次越多越好。本项目 60 轮里最佳通常落在第 10–35 轮，之后验证指标反而下降（过拟合）。'],
+    ],
+  },
+  seed: {
+    title: '随机种子',
+    rows: [
+      ['是什么', '决定初始权重和数据抽样顺序。同一个种子 → 完全可复现。'],
+      ['推荐值', '先固定一个（42）做基线；要比方法时训 3 个不同种子看分布。'],
+      ['举例', '本项目的三个种子在留出体上差 0.019（0.690 / 0.688 / 0.671）——小于这个幅度的"改进"都是噪声。'],
+      ['常见错误', '换个种子涨了 0.01 就宣布方法更好。'],
+    ],
+  },
+  polarity: {
+    title: '对比度（极性）',
+    rows: [
+      ['是什么', '膜在重建里是“亮”还是“暗”。模型只认得训练时的那一种，反过来就几乎什么都找不到。'],
+      ['推荐值', '默认不勾。打开图像看一眼：膜比周围背景亮 → 不勾；膜是暗线、背景亮 → 勾上。'],
+      ['举例', '公开数据 EMPIAR-13270 的膜是暗的。不勾：Dice 0.000（什么都没找到）；勾上：Dice 0.173。同一份权重，只差一个符号。'],
+      ['常见错误', '看到“0 个对象”就以为模型坏了。先翻转极性再看——这是最容易浪费半天的一个坑。'],
+    ],
+  },
+  datasplit: {
+    title: '用途（数据划分）',
+    rows: [
+      ['是什么', 'train = 参与训练；val = 留出不训练、用来选最佳轮次；test = 只推理不训练。'],
+      ['推荐值', '至少 3 个 train + 1 个 val。留出体必须与训练体来自不同样品/条件，否则测的是记忆不是泛化。'],
+      ['举例', '本项目 6 训 1 留，7 折交叉验证得到留出 Dice 0.788 ± 0.080。'],
+      ['常见错误', '把只有一半数据的体同时放进 train 和 val，得到虚高的验证分数。'],
+    ],
+  },
+};
+
+function showHelp(key){
+  const entry = HELP[key];
+  if (!entry) return;
+  $('helpTitle').textContent = entry.title;
+  $('helpBody').innerHTML = entry.rows.map(([k, v]) =>
+    `<div class="hrow"><div class="hk">${k}</div><div class="hv">${v}</div></div>`).join('');
+  $('helpModal').classList.add('show');
+}
+$('helpClose').onclick = () => $('helpModal').classList.remove('show');
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-help]');
+  if (btn){ e.preventDefault(); e.stopPropagation(); showHelp(btn.dataset.help); }
+});
+const state = { volumes: [], models: [], predictions: [], volume: null, model: null, prediction: null,
+                nz: 0, z: 0, cache: 0, job: null, play: null, spin: null, az: 35,
+                settings: (() => {
+                  try { return Object.assign({ threshold: 0.45, minVoxels: 1500, split: false },
+                          JSON.parse(localStorage.getItem('segSettings') || '{}')); }
+                  catch(e) { return { threshold: 0.45, minVoxels: 1500, split: false }; }
+                })() };
+function saveSettings(){ localStorage.setItem('segSettings', JSON.stringify(state.settings)); }
+
+function log(line){
+  const el = $('log');
+  el.textContent = (el.textContent + '\n' + line).trim().slice(-20000);
+  el.scrollTop = el.scrollHeight;
+}
+function setStatus(){
+  $('stVol').textContent = state.volume ? ('体: ' + state.volume) : '未选择体';
+  $('stPred').textContent = state.prediction ? ('预测: ' + state.prediction) : '无预测';
+  $('stJob').textContent = state.job ? ('任务: ' + (state.job.stage || '')) : '空闲';
+}
+async function api(path, opts){
+  const res = await fetch(path, opts);
+  const text = await res.text();
+  let data; try { data = JSON.parse(text); } catch(e) { data = {raw:text}; }
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+/* tree */
+function renderTree(){
+  const tree = $('tree');
+  tree.innerHTML = '';
+  const secD = document.createElement('div'); secD.className = 'sec';
+  secD.innerHTML = `<div class="title">▾ 数据 <span class="cnt">${state.volumes.length}</span></div>`;
+  for (const v of state.volumes){
+    const el = document.createElement('div');
+    el.className = 'item' + (state.volume === v.id ? ' sel' : '');
+    el.innerHTML = `<span class="dot ${v.seg ? 'on' : ''}"></span><span class="nm">${v.id}</span>
+                    <span class="tag ${v.split === 'val' ? 'val' : 'train'}">${v.split}</span>`;
+    el.onclick = () => selectVolume(v.id);
+    secD.appendChild(el);
+  }
+  tree.appendChild(secD);
+
+  const secM = document.createElement('div'); secM.className = 'sec';
+  secM.innerHTML = `<div class="title">▾ 模型库 <span class="cnt">${state.models.length}</span></div>`;
+  for (const m of state.models){
+    const el = document.createElement('div');
+    el.className = 'item' + (state.model === m.name ? ' sel' : '');
+    const dice = m.val_dice == null ? '' : `Dice ${Number(m.val_dice).toFixed(3)}`;
+    el.innerHTML = `<span class="dot ${m.val_dice ? 'on' : ''}"></span><span class="nm">${m.name}</span>
+                    <span class="tag">${dice}</span>`;
+    el.onclick = () => selectModel(m.name);
+    secM.appendChild(el);
+  }
+  tree.appendChild(secM);
+
+  const secP = document.createElement('div'); secP.className = 'sec';
+  secP.innerHTML = `<div class="title">▾ 预测结果 <span class="cnt">${state.predictions.length}</span></div>`;
+  for (const p of state.predictions){
+    const el = document.createElement('div');
+    el.className = 'item' + (state.prediction === p.name ? ' sel' : '');
+    el.innerHTML = `<span class="dot on"></span><span class="nm">${p.name}</span>
+                    <span class="tag pred">${p.volume}</span>`;
+    el.onclick = () => selectPrediction(p);
+    secP.appendChild(el);
+  }
+  tree.appendChild(secP);
+}
+
+/* properties */
+function propsVolume(v){
+  $('props').innerHTML = `
+    <div class="prop"><b>${v.id}</b><div class="note">${v.seg ? '有标注' : '无标注'}</div></div>
+    <div class="prop">
+      <div class="prow"><span class="k">划分</span><span class="v">${v.split}</span></div>
+      <div class="prow"><span class="k">体素</span><span class="v">${(v.voxel || []).join(' × ')} Å</span></div>
+      <div class="prow"><span class="k">图像</span><span class="v">${short(v.image)}</span></div>
+      ${v.seg ? `<div class="prow"><span class="k">标注</span><span class="v">${short(v.seg)}</span></div>` : ''}
+    </div>
+    <div class="prop">
+      <div class="prow"><span class="k">阈值<button class="help" data-help="threshold">?</button></span><span class="v">
+        <input type="number" id="pThr" step="0.05" min="0.05" max="0.95" value="${state.settings.threshold}"
+               style="width:64px;background:#1f2325;border:1px solid var(--line);color:var(--text);padding:2px 4px"></span></div>
+      <div class="prow"><span class="k">最小对象<button class="help" data-help="minVoxels">?</button></span><span class="v">
+        <input type="number" id="pMin" step="100" min="1" value="${state.settings.minVoxels}"
+               style="width:78px;background:#1f2325;border:1px solid var(--line);color:var(--text);padding:2px 4px"> 体素</span></div>
+      <div class="prow"><span class="k">拆分粘连<button class="help" data-help="split">?</button></span><span class="v">
+        <input type="checkbox" id="pSplit" ${state.settings.split ? 'checked' : ''}></span></div>
+      <div class="note">最小对象决定什么算一个实例：膜壳约 1e4 体素，小颗粒只有几百。</div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="aPred">预测此体</button>
+      <button class="btn" id="aNap">napari 查看</button>
+      ${v.seg ? `<button class="btn" id="aScore">评分</button>` : ''}
+      <button class="btn" id="aScan" title="在已有概率图上扫阈值，给出这份数据的最佳值">扫阈值</button>
+    </div>`;
+  $('pThr').onchange = e => { state.settings.threshold = Number(e.target.value); saveSettings(); };
+  $('pMin').onchange = e => { state.settings.minVoxels = Number(e.target.value); saveSettings(); };
+  $('pSplit').onchange = e => { state.settings.split = e.target.checked; saveSettings(); };
+  $('aPred').onclick = () => runPredict(v.id);
+  $('aNap').onclick = () => openNapari(v.id);
+  if (v.seg) $('aScore').onclick = () => runScore(v.id);
+  $('aScan').onclick = () => runThrScan(v.id);
+}
+function propsModel(m){
+  $('props').innerHTML = `
+    <div class="prop"><b>${m.name}</b><div class="note">${m.arch || 'u-net 2.5D'}</div></div>
+    <div class="prop">
+      <div class="prow"><span class="k">目标类型</span><span class="v">${m.target_type === 'solid' ? '实心' : (m.target_type === 'shell' ? '薄壳' : '未标注')}</span></div>
+      <div class="prow"><span class="k">验证 Dice</span><span class="v">${fmt(m.val_dice)}</span></div>
+      <div class="prow"><span class="k">Surface</span><span class="v">${fmt(m.val_surface)}</span></div>
+      <div class="prow"><span class="k">最佳轮次</span><span class="v">${m.best_epoch ?? '—'} / ${m.epochs || '—'}</span></div>
+      <div class="prow"><span class="k">权重</span><span class="v">${m.size_mb} MB</span></div>
+    </div>
+    <div class="chart">${sparkline(m.history)}<div class="note">验证 Dice 曲线</div></div>
+    <div class="actions">
+      <button class="btn primary" id="aUseModel">用此模型预测</button>
+      <a class="btn" style="text-decoration:none" href="/files/${m.path}" target="_blank">下载权重</a>
+    </div>`;
+  $('aUseModel').onclick = () => runPredict(state.volume, m.name);
+}
+function propsPrediction(p){
+  $('props').innerHTML = `
+    <div class="prop"><b>${p.name}</b><div class="note">${p.volume}</div></div>
+    <div class="prop">
+      <div class="prow"><span class="k">膜掩膜</span><span class="v">${short(p.shell)}</span></div>
+      <div class="prow"><span class="k">概率图</span><span class="v">${p.has_prob ? '有' : '无'}</span></div>
+      <div class="prow"><span class="k">囊泡体</span><span class="v">${p.has_bodies ? '有' : '未派生'}</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="aScore2">评分</button>
+      <button class="btn" id="aNap2">napari</button>
+      <button class="btn" id="aBodies">派生囊泡体</button>
+      <button class="btn" id="aExport">导出 CSV/STL</button>
+    </div>
+    <div class="note" style="padding:0 10px 10px">「派生囊泡体」只对空心壳目标有意义；
+      实心目标直接导出 CSV，每个连通域就是一个实例。</div>`;
+  $('aScore2').onclick = () => runScore(p.volume, p.name);
+  $('aNap2').onclick = () => openNapari(p.volume);
+  $('aBodies').onclick = () => runBodies(p);
+  $('aExport').onclick = () => exportLabels(p);
+}
+function sparkline(history){
+  const rows = (history || []).filter(r => r.dice != null);
+  if (!rows.length) return '<div class="note">无历史曲线</div>';
+  const w = 260, h = 60, pad = 3;
+  const xs = i => pad + i * (w - 2*pad) / Math.max(rows.length - 1, 1);
+  const ys = v => h - pad - (v - 0.3) / 0.5 * (h - 2*pad);
+  const pts = rows.map((r, i) => `${xs(i).toFixed(1)},${Math.max(pad, Math.min(h-pad, ys(r.dice))).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${pts}" fill="none" stroke="#e8a33d" stroke-width="1.6"/></svg>`;
+}
+const short = p => String(p).split(/[\\/]/).slice(-1)[0];
+const fmt = v => (v == null ? '—' : Number(v).toFixed(3));
+
+/* viewer */
+async function selectVolume(id){
+  state.volume = id; state.model = null;
+  renderTree();
+  propsVolume(state.volumes.find(x => x.id === id));
+  const shape = await api('/api/shape?volume=' + encodeURIComponent(id));
+  state.nz = shape.nz;
+  $('zSlider').max = Math.max(0, shape.nz - 1);
+  state.z = Math.floor(shape.nz / 2);
+  $('zSlider').value = state.z;
+  const preds = state.predictions.filter(p => p.volume === id);
+  state.prediction = preds.length ? preds[0].name : null;
+  updateSlice(); setStatus();
+}
+function selectModel(name){
+  state.model = name; renderTree();
+  propsModel(state.models.find(m => m.name === name));
+}
+function selectPrediction(p){
+  state.prediction = p.name; state.volume = p.volume;
+  renderTree(); propsPrediction(p); updateSlice(); setStatus();
+}
+function updateSlice(){
+  if (!state.volume) return;
+  const img = $('slice');
+  const is3d = $('mode3d').checked;
+  $('spinBar').style.display = is3d ? 'inline-flex' : 'none';
+  if ($('mode3d').checked){
+    const layer = ($('lGT').checked && !$('lPred').checked) ? 'gt' : 'pred';
+    // First render of a big volume takes ~10-15 s (surface geometry is built once
+    // and cached), so say so instead of leaving the previous image on screen.
+    $('hint').textContent = '正在渲染 3D…（首次约 10 秒）';
+    $('hint').style.display = 'block';
+    img.onerror = () => {
+      $('hint').style.display = 'block';
+      $('hint').textContent = '没有可渲染的表面（先预测，或勾选标注）';
+    };
+    img.onload = () => { $('hint').style.display = 'none'; img.style.display = 'block'; };
+    const clip = state.z >= state.nz - 1 ? -1 : state.z;   // 满格 = 不裁切
+    img.src = `/api/render3d?volume=${encodeURIComponent(state.volume)}&az=${state.az}&el=20&layer=${layer}`
+            + `&clip=${clip}&c=${state.cache}`;
+    $('zLabel').textContent = clip < 0 ? `3D · az ${state.az}°` : `3D · 切面 z≤${state.z}/${state.nz - 1}`;
+    return;
+  }
+  const layers = [];
+  if ($('lPred').checked && state.prediction) layers.push('pred');
+  if ($('lGT').checked) layers.push('gt');
+  if ($('lProb').checked) layers.push('prob');
+  img.onload = () => { $('hint').style.display = 'none'; img.style.display = 'block'; };
+  img.onerror = () => { $('hint').style.display = 'block'; $('hint').textContent = '无法显示该切片'; };
+  img.src = `/api/slice?volume=${encodeURIComponent(state.volume)}&z=${state.z}&layers=${layers.join(',')}&c=${state.cache}`;
+  $('zLabel').textContent = `z ${state.z} / ${state.nz - 1}`;
+}
+function step(delta){
+  if (!state.nz) return;
+  state.z = Math.max(0, Math.min(state.nz - 1, state.z + delta));
+  $('zSlider').value = state.z; updateSlice();
+}
+
+/* jobs */
+async function pollJob(id, onProgress){
+  state.job = { id, stage: '运行中' }; setStatus();
+  while (true){
+    const job = await api('/api/job/' + id);
+    state.job = job; setStatus();
+    if (onProgress) onProgress(job);
+    if (job.status !== 'running') return job;
+    await new Promise(r => setTimeout(r, 2500));
+  }
+}
+function showProgress(value, text){
+  const bar = $('progress'); bar.style.display = 'block';
+  bar.querySelector('i').style.width = Math.max(2, Math.min(100, value)) + '%';
+  bar.querySelector('span').textContent = text;
+}
+function hideProgress(){ $('progress').style.display = 'none'; }
+
+async function runPredict(volumeId, modelName){
+  const tomo = volumeId || state.volume;
+  if (!tomo) return log('先选择一个重建体');
+  const models = modelName ? [modelName] : (state.model ? [state.model] : []);
+  const outName = 'wb_' + tomo + (modelName ? '_' + modelName : '');
+  try {
+    const start = await api('/api/predict', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ tomo, models, out: outName,
+                             threshold: state.settings.threshold,
+                             min_voxels: state.settings.minVoxels,
+                             split_touching: state.settings.split }) });
+    log(`预测已启动：${outName}`);
+    state.settings.lastOut = outName; saveSettings();
+    const job = await pollJob(start.id, j => {
+      const p = j.progress || {};
+      const total = Math.max(models.length || 3, 1);
+      showProgress((p.models_done || 0) / total * 100, `模型 ${p.models_done || 0}/${total}`);
+    });
+    hideProgress();
+    if (job.status === 'done'){
+      log('预测完成');
+      state.prediction = outName;
+      await refresh(); updateSlice();
+    } else log('预测失败：' + job.stage);
+  } catch(e){ log('预测出错：' + e.message); }
+}
+
+async function runScore(tomo, prediction){
+  try {
+    const start = await api('/api/score', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ tomo, prediction }) });
+    log('评分已启动');
+    const job = await pollJob(start.id);
+    if (job.status === 'done'){
+      const md = await fetch('/files/' + start.report).then(r => r.text());
+      showMetrics(md);
+      log('评分完成：' + start.report);
+    } else log('评分失败：' + job.stage);
+  } catch(e){ log('评分出错：' + e.message); }
+}
+
+function renderLiveTraining(job){
+  const rows = job.series || [];
+  if (!rows.length) return;
+  const w = 280, h = 110, pad = 8;
+  const losses = rows.map(r => r.loss);
+  const dices = rows.filter(r => r.dice != null).map(r => r.dice);
+  const maxLoss = Math.max(...losses, 0.001), minLoss = Math.min(...losses);
+  const xs = i => pad + i * (w - 2 * pad) / Math.max(rows.length - 1, 1);
+  const yLoss = v => h - pad - (v - minLoss) / Math.max(maxLoss - minLoss, 1e-6) * (h - 2 * pad);
+  const yDice = v => h - pad - (v - 0.3) / 0.5 * (h - 2 * pad);
+  const lossXY = rows.map((r, i) => [xs(i), yLoss(r.loss)]);
+  const diceXY = rows.filter(r => r.dice != null)
+    .map((r, i) => [xs(i), Math.max(pad, Math.min(h - pad, yDice(r.dice)))]);
+  const lossPts = lossXY.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const dicePts = diceXY.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const dots = (pts, colour) => pts.map(([x, y]) =>
+    `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.8" fill="${colour}"/>`).join('');
+  const last = rows[rows.length - 1];
+  $('props').innerHTML = `
+    <div class="prop"><b>训练中 · ${job.stage || ''}</b>
+      <div class="note">epoch ${last.epoch}/${job.progress?.epochs_total || '?'}
+        · loss ${last.loss.toFixed(4)}${last.dice ? ' · val Dice ' + last.dice.toFixed(3) : ''}</div></div>
+    <div class="chart">
+      <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:110px">
+        <polyline points="${lossPts}" fill="none" stroke="#7c8b96" stroke-width="1.4"/>
+        <polyline points="${dicePts}" fill="none" stroke="#e8a33d" stroke-width="1.8"/>
+        ${dots(lossXY, '#7c8b96')}${dots(diceXY, '#e8a33d')}
+      </svg>
+      <div class="note"><span style="color:#7c8b96">■</span> 训练 loss
+        <span style="color:#e8a33d;margin-left:10px">■</span> 验证 Dice</div>
+    </div>`;
+}
+
+function showMetrics(markdown){
+  const rows = [...markdown.matchAll(/^\|\s*([a-z ]+)\s*\|\s*([^|]+)\|\s*([^|]+)\|$/gm)]
+    .filter(m => !m[1].includes('stage'));
+  const table = rows.map(m => `<tr><td>${m[1]}</td><td>${m[2]}</td><td>${m[3]}</td></tr>`).join('');
+  $('props').innerHTML = `<div class="prop"><b>评分结果</b></div>
+    <div class="prop"><table class="metrics">${table}</table></div>
+    <div class="note" style="padding:8px 10px">与冻结基线比较，超出噪声容差才报警。</div>`;
+}
+
+async function runBodies(p){
+  try {
+    const start = await api('/api/bodies', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ tomo: p.volume, prediction: p.name, min_voxels: state.settings.minVoxels }) });
+    log('开始派生囊泡体');
+    const job = await pollJob(start.id);
+    if (job.status === 'done'){ log('囊泡体已生成：' + start.out); await refresh(); }
+    else log('派生失败：' + job.stage);
+  } catch(e){ log('派生失败：' + e.message); }
+}
+
+async function exportLabels(p){
+  try {
+    const label = p.has_bodies ? `predictions/${p.name}/${p.volume}_bodies.mrc`
+                               : `predictions/${p.name}/${p.volume}_shell.mrc`;
+    const start = await api('/api/export_labels', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ label, min_voxels: state.settings.minVoxels }) });
+    log('开始导出 CSV/STL');
+    const job = await pollJob(start.id);
+    if (job.status === 'done') log('导出完成：' + start.out);
+    else log('导出失败：' + job.stage);
+  } catch(e){ log('导出失败：' + e.message); }
+}
+
+async function openNapari(tomo){
+  try {
+    await api('/api/napari', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ tomo }) });
+    log('napari 已启动（独立窗口）');
+  } catch(e){ log('napari 打开失败：' + e.message); }
+}
+
+/* dialogs */
+function dialog(title, bodyHtml, onOk){
+  $('dlgTitle').textContent = title;
+  $('dlgBody').innerHTML = bodyHtml;
+  $('modal').classList.add('show');
+  $('dlgOk').onclick = async () => { try { await onOk(); } catch(e){ log('失败：' + e.message); } };
+}
+function closeDialog(){ $('modal').classList.remove('show'); }
+$('dlgCancel').onclick = closeDialog;
+
+function importDialog(){
+  dialog('导入数据', `
+    <div class="note">可以上传文件，也可以直接填本机已存在的路径（大文件走路径更快）。</div>
+    <div class="field"><label>体名</label><input type="text" id="fId" placeholder="例如 tomo5-0920"></div>
+    <div class="field"><label>重建图像</label><input type="file" id="fImg"><input type="text" id="fImgPath" placeholder="或填路径"></div>
+    <div class="field"><label>标注（可选）</label><input type="file" id="fSeg"><input type="text" id="fSegPath" placeholder="或填路径"></div>
+    <div class="field"><label>体素 Å<button class="help" data-help="voxel">?</button></label>
+      <input type="text" id="fVox" value="8.28,8.28,8.28"></div>
+    <div class="field"><label>预期厚度<button class="help" data-help="thickness">?</button></label>
+      <input type="text" id="fThick" value="9,22" placeholder="最小,最大 体素">
+      <span class="note">只用于标注检查：膜壳 9–22，实心颗粒按直径填</span></div>
+    <div class="field"><label>对比度<button class="help" data-help="polarity">?</button></label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);white-space:nowrap">
+        <input type="checkbox" id="fInvert"> 反向（膜是暗的）</label></div>
+    <div class="field"><label>用途<button class="help" data-help="datasplit">?</button></label><select id="fSplit">
+        <option value="train">训练</option><option value="val">验证（留出）</option><option value="test">测试（无标注）</option>
+      </select></div>`, async () => {
+    const id = $('fId').value.trim();
+    if (!id) throw new Error('需要体名');
+    let image = $('fImgPath').value.trim();
+    let seg = $('fSegPath').value.trim();
+    if ($('fImg').files[0]) image = (await upload($('fImg').files[0])).path;
+    if ($('fSeg').files[0]) seg = (await upload($('fSeg').files[0])).path;
+    if (!image) throw new Error('需要重建图像');
+    const res = await api('/api/dataset', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ id, image, seg: seg || null, split: $('fSplit').value,
+                             invert: $('fInvert').checked,
+                             voxel: $('fVox').value.split(',').map(Number),
+                             thickness: $('fThick').value.split(',').map(Number) }) });
+    log('已登记数据：' + id);
+    const sc = res.screening || {};
+    if (sc.polarity && sc.polarity.ok){
+      const pl = sc.polarity;
+      log(pl.invert_required
+        ? `检测到膜比背景亮（对比 ${pl.contrast.toFixed(2)}）→ 已自动设为「反向」，否则模型什么都找不到`
+        : `检测到膜比背景暗（对比 ${pl.contrast.toFixed(2)}）→ 与训练数据同极性，不需要反向`);
+      if (!pl.confident) log('⚠ 对比度很弱，极性判断可能不可靠，先跑一次看是不是全空');
+    }
+    if (sc.voxel && sc.voxel.message) log('⚠ ' + sc.voxel.message);
+    closeDialog(); await refresh();
+  });
+}
+
+function openPipeline(){
+  const vols = state.volumes || [];
+  const evalable = vols.filter(v => v.seg);
+  const preferred = evalable.filter(v => v.split === 'test').concat(evalable.filter(v => v.split === 'val'));
+  const options = (preferred.length ? preferred : evalable)
+    .map(v => `<option value="${v.id}">${v.id}（${v.split}）</option>`).join('');
+  const trainIds = vols.filter(v => v.split === 'train').map(v => v.id).join(', ') || '（没有）';
+  dialog('一键跑通：训练 → 预测 → 扫阈值 → 评分', `
+    <div class="note" style="margin-bottom:10px">训练体：${trainIds}<br>
+      流程会依次做四件事，中途失败会停下并保留日志。约 25–40 分钟。</div>
+    <div class="field"><label>模型名</label><input type="text" id="qName" value="ui_${new Date().toISOString().slice(0,10)}"></div>
+    <div class="field"><label>评测体</label><select id="qTomo">${options || '<option value="">没有带标注的体</option>'}</select></div>
+    <div class="field"><label>轮次</label><input type="number" id="qEpochs" value="60" min="1" max="300"></div>
+    <div class="field"><label>随机种子</label><input type="number" id="qSeed" value="42"></div>
+    <div class="field"><label>目标类型</label><select id="qType">
+      <option value="shell">薄壳（膜/囊泡壁）</option><option value="solid">实心（颗粒）</option></select></div>`,
+  async () => {
+    const name = $('qName').value.trim();
+    if (!name) throw new Error('需要模型名');
+    const res = await api('/api/pipeline', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name, test_tomo: $('qTomo').value,
+                             epochs: Number($('qEpochs').value), seed: Number($('qSeed').value),
+                             target_type: $('qType').value,
+                             min_voxels: state.settings.minVoxels }) });
+    log(`一键流程已启动：${name}（训练体 ${res.train_volumes.join(', ')}，评测 ${res.tomo}）`);
+    const stages = ['训练','预测评测体','扫阈值','评分'];
+    const job = await pollJob(res.id, j => {
+      const idx = Math.max(0, stages.indexOf(j.stage));
+      showProgress((idx + 0.4) / stages.length * 100, j.stage || '运行中');
+    });
+    hideProgress();
+    if (job.status !== 'done') { log('✗ 流程失败：' + (job.stage || '')); log(job.log.slice(-800)); return; }
+    log('✓ 四步都完成');
+    try {
+      const scan = await api(`/api/thrscan_result?tomo=${encodeURIComponent(res.tomo)}&prediction=${encodeURIComponent(res.out)}`);
+      if (!scan.error){
+        for (const r of scan.rows) log(`  thr ${r.threshold.toFixed(2)}  dice ${r.dice.toFixed(3)}  recall ${r.recall.toFixed(3)}  precision ${r.precision.toFixed(3)}`);
+        log(`最佳阈值 ${scan.best.threshold.toFixed(2)}（Dice ${scan.best.dice.toFixed(3)}）→ 已填进阈值框，可点「预测此体」用新阈值重跑`);
+        state.settings.threshold = scan.best.threshold; saveSettings();
+        if ($('pThr')) $('pThr').value = scan.best.threshold;
+      }
+    } catch (e) { log('扫阈值结果读取失败：' + e.message); }
+    state.settings.lastOut = res.out; saveSettings();
+    await refresh();
+  });
+}
+$('mPipe').onclick = openPipeline;
+
+async function runThrScan(id){
+  const out = state.settings.lastOut || ('wb_' + id);
+  log('扫阈值：' + out + '（用已保存的概率图，不动 GPU）…');
+  const job = await api('/api/thrscan', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ tomo:id, prediction: out, min_voxels: state.settings.minVoxels }) });
+  await pollJob(job.id);
+  const res = await api(`/api/thrscan_result?tomo=${encodeURIComponent(id)}&prediction=${encodeURIComponent(out)}`);
+  if (res.error) { log('✗ ' + res.error); return; }
+  for (const r of res.rows)
+    log(`  thr ${r.threshold.toFixed(2)}  dice ${r.dice.toFixed(3)}  recall ${r.recall.toFixed(3)}  precision ${r.precision.toFixed(3)}`);
+  log(`最佳阈值 ${res.best.threshold.toFixed(2)}（Dice ${res.best.dice.toFixed(3)}）→ 已填进阈值框`);
+  state.settings.threshold = res.best.threshold; saveSettings();
+  if ($('pThr')) $('pThr').value = res.best.threshold;
+}
+
+async function upload(file){
+  log(`上传 ${file.name}（${(file.size/1e9).toFixed(2)} GB）…`);
+  const res = await fetch('/api/upload/' + encodeURIComponent(file.name), { method:'PUT', body: file });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '上传失败');
+  log(`上传完成：${data.path}`);
+  return data;
+}
+
+function trainDialog(){
+  dialog('新建训练', `
+    <div class="field"><label>模型名</label><input type="text" id="tName" placeholder="例如 2p5d_run1"></div>
+    <div class="field"><label>轮次<button class="help" data-help="epochs">?</button></label>
+      <input type="number" id="tEpochs" value="60" min="1" max="300"></div>
+    <div class="field"><label>随机种子<button class="help" data-help="seed">?</button></label>
+      <input type="number" id="tSeed" value="42"></div>
+    <div class="field"><label>目标类型<button class="help" data-help="target_type">?</button></label><select id="tType">
+        <option value="shell">薄壳（膜、囊泡壁）</option>
+        <option value="solid">实心（颗粒、纤维、衣壳）</option>
+      </select></div>
+    <div class="note">2.5D 配方（3 层切片、256² tile、warmup + 余弦退火）；训练集取 split=train，
+      验证集取 val/test。约 15 分钟 / 60 轮。</div>`, async () => {
+    const payload = { name: $('tName').value.trim(), epochs: Number($('tEpochs').value),
+                      seed: Number($('tSeed').value), target_type: $('tType').value };
+    const start = await api('/api/train', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload) });
+    closeDialog();
+    log('训练已启动：' + payload.name);
+    const job = await pollJob(start.id, j => {
+      const p = j.progress || {};
+      if (p.epoch && p.epochs_total) showProgress(p.epoch / p.epochs_total * 100,
+        `epoch ${p.epoch}/${p.epochs_total}` + (p.loss ? `  loss ${p.loss.toFixed(4)}` : ''));
+      renderLiveTraining(j);
+    });
+    hideProgress();
+    if (job.status === 'done'){ log('训练完成'); await refresh(); }
+    else log('训练失败：' + job.stage);
+  });
+}
+
+/* boot */
+async function refresh(){
+  const [v, m, p, caps] = await Promise.all([
+    api('/api/volumes'), api('/api/models'), api('/api/predictions'), api('/api/capabilities')]);
+  state.volumes = v.volumes; state.models = m.models; state.predictions = p.predictions;
+  state.cache++;
+  $('capsPill').textContent = caps.napari ? '训练环境 + napari 就绪' : 'napari 环境缺失';
+  renderTree();
+  if (state.volume) updateSlice();
+}
+
+$('zSlider').oninput = e => { state.z = Number(e.target.value); updateSlice(); };
+$('btnPrev').onclick = () => step(-1);
+$('btnNext').onclick = () => step(1);
+$('btnPlay').onclick = () => {
+  if (state.play){ clearInterval(state.play); state.play = null; $('btnPlay').textContent = '播放'; return; }
+  $('btnPlay').textContent = '暂停';
+  state.play = setInterval(() => {
+    state.z = (state.z + 1) % Math.max(state.nz, 1);
+    $('zSlider').value = state.z; updateSlice();
+  }, 120);
+};
+for (const id of ['lPred','lGT','lProb']) $(id).onchange = updateSlice;
+$('mode3d').onchange = () => {
+  if ($('mode3d').checked && state.nz) { state.z = state.nz - 1; $('zSlider').value = state.z; }
+  updateSlice();
+};
+$('azSlider').oninput = e => { state.az = Number(e.target.value); updateSlice(); };
+async function export3d(fmt){
+  if (!state.volume) return log('先选一个重建体');
+  const layer = ($('lGT').checked && !$('lPred').checked) ? 'gt' : 'pred';
+  log(`导出 ${fmt.toUpperCase()}（${layer}）…`);
+  try {
+    const res = await api('/api/export3d', { method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ volume: state.volume, layer, format: fmt, az: state.az, el: 20 }) });
+    log(`已保存 ${res.path}（${res.size_mb} MB` + (res.triangles ? `，${res.triangles} 个三角面` : '') + '）');
+    window.open(res.url, '_blank');
+    const link = document.createElement('a');
+    link.href = res.url; link.download = ''; link.textContent = `下载 ${res.path.split('/').pop()}`;
+    const box = document.createElement('div');
+    box.className = 'prop';
+    box.innerHTML = `<div class="note">导出于 ${new Date().toLocaleTimeString()}</div>`;
+    link.style.cssText = 'color:var(--blue);font-size:11.5px;text-decoration:none;word-break:break-all;display:block;';
+    box.appendChild(link);
+    $('props').prepend(box);
+  } catch(e){ log('导出失败：' + e.message); }
+}
+$('btnSavePng').onclick = () => export3d('png');
+$('btnSaveStl').onclick = () => export3d('stl');
+
+$('btnSpin').onclick = () => {
+  if (state.spin){ clearInterval(state.spin); state.spin = null; $('btnSpin').textContent = '旋转'; return; }
+  $('btnSpin').textContent = '停止';
+  state.spin = setInterval(() => {
+    state.az = (state.az + 6) % 360;
+    $('azSlider').value = state.az;
+    updateSlice();
+  }, 90);
+};
+$('mImport').onclick = importDialog;
+$('mTrain').onclick = trainDialog;
+$('mPredict').onclick = () => runPredict();
+$('mScore').onclick = () => state.volume && runScore(state.volume, state.prediction);
+$('mNapari').onclick = () => state.volume && openNapari(state.volume);
+$('mQuit').onclick = async () => {
+  if (!confirm('退出后需要重新双击快捷方式，确定？')) return;
+  await fetch('/api/shutdown', { method:'POST', body:'{}' });
+  document.body.innerHTML = '<div style="padding:60px;font:15px system-ui;color:#8d9499">工作台已退出，可以关闭此页面。</div>';
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowUp') step(-1);
+  if (e.key === 'ArrowDown') step(1);
+  if (e.key === 'Escape') closeDialog();
+});
+
+refresh().catch(e => log('初始化失败：' + e.message));
+setInterval(() => { if (!state.job) refresh().catch(()=>{}); }, 15000);
+</script>
+</body>
+</html>

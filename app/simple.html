@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>囊泡分割工具</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #111827; --muted: #6b7280; --line: #e5e7eb;
+    --card: #ffffff; --accent: #2563eb; --ok: #059669; --warn: #d97706; --err: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0f17; --fg: #e5e7eb; --muted: #9ca3af; --line: #1f2937;
+      --card: #111827; --accent: #60a5fa; --ok: #34d399; --warn: #fbbf24; --err: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 14px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          padding: 18px; margin-bottom: 16px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  select, input { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
+                  border-radius: 8px; padding: 8px 10px; font-size: 14px; min-width: 130px; }
+  select { min-width: 260px; }
+  button { border: 1px solid transparent; border-radius: 9px; padding: 9px 16px;
+           font-size: 14px; font-weight: 550; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .status { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.running { background: var(--accent); animation: pulse 1.1s infinite; }
+  .dot.done { background: var(--ok); }
+  .dot.failed { background: var(--err); }
+  @keyframes pulse { 50% { opacity: .25; } }
+  pre.log { background: #0b0f17; color: #cbd5e1; border-radius: 9px; padding: 12px;
+            max-height: 260px; overflow: auto; font-size: 12px; margin: 12px 0 0;
+            white-space: pre-wrap; word-break: break-all; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .tile .k { font-size: 12px; color: var(--muted); }
+  .tile .v { font-size: 22px; font-weight: 600; margin-top: 2px; }
+  .files { display: flex; flex-direction: column; gap: 6px; }
+  .files a { color: var(--accent); text-decoration: none; font-size: 13px; }
+  .files a:hover { text-decoration: underline; }
+  .previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+  .previews img { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  .note { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .legend span { display: inline-block; margin-right: 14px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>囊泡膜分割 · 实例化 · 定量</h1>
+  <div class="sub">3 种子集成 · 阈值 0.45 · 留出实测 Dice 0.788 ± 0.080（7 折交叉验证）</div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>选择重建体</label>
+        <select id="tomo"></select>
+      </div>
+      <div>
+        <label>阈值</label>
+        <input id="threshold" type="number" step="0.05" min="0.1" max="0.9" value="0.45" style="width:100px">
+      </div>
+      <div id="meta" class="note"></div>
+      <div id="toast" class="note" style="color:var(--accent)"></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="runAll">一键全流程</button>
+      <button class="ghost" id="runPredict">只预测膜</button>
+      <button class="ghost" id="runPreview">只出预览图</button>
+      <button class="ghost" id="runScore">评分（需标注）</button>
+      <button class="ghost" id="openNapari">在 napari 中查看</button>
+      <button class="ghost" id="quitTool" style="margin-left:auto">退出工具</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="progressCard">
+    <div class="status"><span class="dot" id="dot"></span><span id="stage">准备中…</span></div>
+    <pre class="log" id="log"></pre>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="tiles" id="tiles"></div>
+    <div style="margin-top:16px" class="legend note">
+      <span><i class="sw" style="background:#ffeb3b"></i>命中</span>
+      <span><i class="sw" style="background:#4caf50"></i>漏检</span>
+      <span><i class="sw" style="background:#f44336"></i>多检</span>
+      <span>预览图：灰底为模型概率，彩色为预测与标注的差异</span>
+    </div>
+    <div class="previews" id="previews" style="margin-top:12px"></div>
+    <div class="files" id="files" style="margin-top:16px"></div>
+  </div>
+
+  <div class="card">
+    <div class="note">
+      <b>怎么读结果</b><br>
+      · 「囊泡」指膜轮廓闭合、能围出腔体的对象；画成开放弧段的膜不会计入，也无法被任何后处理变成囊泡。<br>
+      · 单块区域抽查的分数方差很大（实测同体内 5 个区域在 0.20–0.89 之间），<b>不要用一块地方的分数推断全卷</b>。<br>
+      · 新体上手前，建议标 5–10 个囊泡做一次抽查；要权威数字就标满一个体。
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let poll = null;
+
+async function loadVolumes() {
+  const res = await fetch('/api/volumes');
+  const { volumes } = await res.json();
+  const select = $('tomo');
+  select.innerHTML = '';
+  for (const v of volumes) {
+    const opt = document.createElement('option');
+    opt.value = v.id;
+    opt.textContent = `${v.id}  (${v.split}${v.has_label ? '' : '，无标注'})`;
+    select.appendChild(opt);
+  }
+  select.onchange = describe;
+  window.__volumes = volumes;
+  describe();
+}
+
+function describe() {
+  const id = $('tomo').value;
+  const v = (window.__volumes || []).find(x => x.id === id);
+  if (!v) { $('meta').textContent = ''; return; }
+  const file = String(v.image).split(/[\/]/).pop();
+  $('meta').textContent = (v.has_label ? '有标注' : '无标注') + ' · ' + file;
+}
+
+async function start(action) {
+  const tomo = $('tomo').value;
+  if (!tomo) return;
+  setBusy(true);
+  $('progressCard').classList.remove('hidden');
+  $('resultCard').classList.add('hidden');
+  $('stage').textContent = '提交任务…';
+  $('dot').className = 'dot running';
+  $('log').textContent = '';
+  const res = await fetch('/api/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, tomo, threshold: parseFloat($('threshold').value) })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    $('stage').textContent = data.error || '无法启动';
+    $('dot').className = 'dot failed';
+    setBusy(false);
+    return;
+  }
+  poll = setInterval(() => check(data.id), 2000);
+  check(data.id);
+}
+
+async function check(id) {
+  const res = await fetch(`/api/job/${id}`);
+  const job = await res.json();
+  $('stage').textContent = job.stage;
+  $('log').textContent = job.log || '';
+  $('log').scrollTop = $('log').scrollHeight;
+  if (job.status === 'running') return;
+
+  clearInterval(poll);
+  poll = null;
+  setBusy(false);
+  $('dot').className = 'dot ' + job.status;
+  if (job.status === 'failed') return;
+
+  $('resultCard').classList.remove('hidden');
+  renderTiles(job.summary);
+  renderFiles(job.artifacts || []);
+}
+
+function renderTiles(summary) {
+  const tiles = $('tiles');
+  tiles.innerHTML = '';
+  if (!summary) return;
+  const items = [
+    ['囊泡数', summary.count],
+    ['中位直径', summary.diameter_median_nm + ' nm'],
+    ['直径 p10–p90', `${summary.diameter_p10_nm}–${summary.diameter_p90_nm} nm`],
+    ['囊泡总体积', summary.volume_total_um3 + ' µm³'],
+  ];
+  for (const [k, v] of items) {
+    const div = document.createElement('div');
+    div.className = 'tile';
+    div.innerHTML = `<div class="k">${k}</div><div class="v">${v}</div>`;
+    tiles.appendChild(div);
+  }
+}
+
+function renderFiles(artifacts) {
+  const images = artifacts.filter(a => a.image);
+  const others = artifacts.filter(a => !a.image);
+  $('previews').innerHTML = images.map(a =>
+    `<a href="${a.link}" target="_blank"><img src="${a.link}" alt="${a.name}"></a>`).join('');
+  $('files').innerHTML = others.map(a =>
+    `<a href="${a.link}" target="_blank">${a.name} · ${a.size_mb} MB · ${a.path}</a>`).join('');
+}
+
+function setBusy(busy) {
+  for (const id of ['runAll', 'runPredict', 'runPreview', 'runScore']) $(id).disabled = busy;
+  // napari can be opened while a job runs: it only reads files from disk.
+}
+
+$('runAll').onclick = () => start('pipeline');
+$('runPredict').onclick = () => start('predict');
+$('runPreview').onclick = () => start('preview');
+$('runScore').onclick = () => start('score');
+
+$('quitTool').onclick = async () => {
+  if (!confirm('退出后需要重新双击快捷方式才能再打开，确定？')) return;
+  await fetch('/api/shutdown', { method: 'POST', body: '{}' });
+  document.body.innerHTML = '<div style="padding:48px;font:15px system-ui;color:#6b7280">工具已退出，可以关闭这个页面。</div>';
+};
+
+$('openNapari').onclick = async () => {
+  const tomo = $('tomo').value;
+  $('toast').textContent = '正在打开 napari…';
+  const res = await fetch('/api/napari', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tomo })
+  });
+  const data = await res.json();
+  $('toast').textContent = res.ok ? `已在 napari 中打开 ${tomo}（新窗口）` : (data.error || '打开失败');
+  if (!res.ok) $('toast').style.color = 'var(--err)';
+};
+
+fetch('/api/capabilities').then(r => r.json()).then(c => {
+  if (!c.napari) {
+    $('openNapari').disabled = true;
+    $('openNapari').title = '找不到 napari 环境';
+  }
+});
+loadVolumes();
+</script>
+</body>
+</html>

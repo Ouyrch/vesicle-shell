@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>囊泡/膜分割工具 — 能力边界与使用说明</title>
+<style>
+  :root{--ink:#1a1c1e;--muted:#5c666e;--line:#d7dde2;--accent:#b8860b;--warn:#a33;--bg:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;padding:32px 44px 64px;background:var(--bg);color:var(--ink);
+       font:15px/1.75 "Microsoft YaHei","Segoe UI",system-ui,sans-serif;max-width:900px;margin:0 auto}
+  h1{font-size:25px;margin:0 0 6px;letter-spacing:.2px}
+  h2{font-size:18px;margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:15.5px;margin:20px 0 8px}
+  .sub{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:18px}
+  .lead{background:#fbf8ef;border-left:3px solid var(--accent);padding:10px 14px;margin:14px 0 26px;font-size:14.5px}
+  table{border-collapse:collapse;width:100%;margin:10px 0 14px;font-size:14px}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:#f4f6f8;font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.hl td{background:#fdf7e6;font-weight:600}
+  ul,ol{margin:8px 0 14px;padding-left:22px}
+  li{margin:4px 0}
+  code{background:#f2f4f6;padding:1px 5px;border-radius:3px;font-size:13px}
+  .bad{color:var(--warn);font-weight:600}
+  .ok{color:#1f7a3d;font-weight:600}
+  .note{color:var(--muted);font-size:13px}
+  .foot{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+  @media print{
+    body{padding:0 8mm;font-size:10.5pt;max-width:none}
+    h2{page-break-after:avoid} table{page-break-inside:avoid}
+    .lead{background:#faf6ea}
+  }
+</style>
+</head>
+<body>
+
+<h1>囊泡 / 膜分割工具：能力边界与使用说明</h1>
+<div class="sub">
+  版本 2026-11 · 适用数据：冷冻电子断层重建（已完成降噪 / 缺楔修复的 tomogram）<br>
+  一句话定位：自动勾出断层图中的膜，并可将闭合膜壳派生成囊泡体。<span class="ok">膜级定量已有实测支撑</span>；
+  <span class="bad">囊泡级计数与尺寸分布尚未取得独立真值验证</span>。
+</div>
+
+<h2>0 · 一页速览</h2>
+<table>
+  <tr><th style="width:34%">问题</th><th>回答</th></tr>
+  <tr><td>能自动勾膜吗</td><td>能。自有数据留出体 <b>Dice 0.639</b>（3 个随机种子集成）</td></tr>
+  <tr><td>能数囊泡吗</td><td>能出数字，但<b class="bad">目前不能作为结论发布</b>——缺独立真值（见 §2.3）</td></tr>
+  <tr><td>换别人的数据能直接用吗</td><td><b class="bad">不能</b>。零样本 0.08–0.23，必须在目标数据上重训</td></tr>
+  <tr><td>重训需要多少数据</td><td>至少 3 个训练体；只用 1 个时验证分会高估 0.2–0.3</td></tr>
+  <tr><td>重训后精度</td><td>公开数据留出 0.34–0.64（差异来自标注口径，不是方法）</td></tr>
+  <tr><td>最容易被忽略的坑</td><td>① 对比度极性 ② 像素尺寸 ③ 阈值必须在新数据上重扫</td></tr>
+</table>
+
+<h2>1 · 工具做什么</h2>
+<h3>输入</h3>
+<ul>
+  <li>已完成重建（含降噪、缺楔修复）的 tomogram：MRC / TIFF，建议各向同性，需提供体素尺寸；</li>
+  <li>可选：IMOD 导出的手工 seg 标签（二值掩膜），用于训练与评分。</li>
+</ul>
+<h3>输出</h3>
+<ul>
+  <li>膜概率图与二值膜壳（MRC）；</li>
+  <li>囊泡体：膜壳闭运算封口 → 取背景内部 → 回长至膜环；</li>
+  <li>逐对象 CSV（体积、等效直径、表面积）与 STL 网格；</li>
+  <li>评分报告：膜级 / 对象级 / 逐体汇总。</li>
+</ul>
+<h3>不做</h3>
+<ul>
+  <li>不做重建、降噪、缺楔修复、CTF 校正；</li>
+  <li>不做多材质分类（当前仅前景 / 背景两类）；</li>
+  <li>不在缺少标注的情况下保证精度。</li>
+</ul>
+
+<h2>2 · 已经验证到什么程度</h2>
+<p class="note">所有数字在 <code>reports/</code> 内均有对应报告；命令行与图形界面调用同一套脚本。</p>
+
+<h3>2.1 膜分割（自有数据，7 个断层图，8.28 Å）</h3>
+<p>留出体 <b>tomo11</b>（训练时完全未见，3 种子概率平均，阈值 0.45）：</p>
+<table>
+  <tr><th>指标</th><th class="num">值</th></tr>
+  <tr class="hl"><td>Dice（全卷）</td><td class="num">0.639</td></tr>
+  <tr><td>recall</td><td class="num">0.625</td></tr>
+  <tr><td>precision</td><td class="num">0.654</td></tr>
+  <tr><td>Surface Dice（容差 1.5 体素）</td><td class="num">0.416</td></tr>
+  <tr><td>假阳性密度</td><td class="num">646 / µm³</td></tr>
+  <tr><td>标注膜被覆盖 ≥50% 的比例</td><td class="num">0.485</td></tr>
+</table>
+
+<p>逐体（同一模型）：</p>
+<table>
+  <tr><th>体</th><th>用途</th><th class="num">Dice</th></tr>
+  <tr class="hl"><td>tomo11</td><td>留出</td><td class="num">0.639</td></tr>
+  <tr><td>tomo15</td><td>训练</td><td class="num">0.795</td></tr>
+  <tr><td>tomo2-0720</td><td>训练</td><td class="num">0.810</td></tr>
+  <tr><td>tomo2-0726</td><td>训练</td><td class="num">0.796</td></tr>
+  <tr><td>tomo3-0720</td><td>训练</td><td class="num">0.807</td></tr>
+  <tr><td>tomo4-0720-01</td><td>训练</td><td class="num">0.864</td></tr>
+  <tr><td>tomo4-0720-bin2</td><td>训练</td><td class="num">0.863</td></tr>
+</table>
+<p class="note">0.80–0.86 是"见过答案"的上限，不是泛化能力。干净的单折留出平均为 <b>0.788 ± 0.080</b>（7 折，中位 0.804）；
+tomo11 的 0.639 是最差一折。新体预期 <b>0.63–0.87</b>，波动主要来自体本身难度。</p>
+
+<h3>2.2 口径差异（引用时必须说明）</h3>
+<table>
+  <tr><th>口径</th><th class="num">tomo11 Dice</th></tr>
+  <tr><td>块级（按标注密度选块，块内缩 8 体素）</td><td class="num">0.683</td></tr>
+  <tr><td>全卷</td><td class="num">0.639</td></tr>
+</table>
+<p>同一模型两种算法差 <b>0.044</b>。报告数字时请写明采用哪一种。</p>
+
+<h3>2.3 囊泡级（实例）——目前无独立真值</h3>
+<table>
+  <tr><th>指标</th><th class="num">IoU 0.5</th><th class="num">IoU 0.3</th></tr>
+  <tr><td>命中 / 多检 / 漏检</td><td class="num">26 / 37 / 34</td><td class="num">32 / 31 / 28</td></tr>
+  <tr><td>instance F1</td><td class="num">0.423</td><td class="num">0.520</td></tr>
+  <tr><td>体积偏差</td><td class="num">5.9%</td><td class="num">8.7%</td></tr>
+  <tr><td>假阳性密度</td><td class="num">73 / µm³</td><td class="num">61 / µm³</td></tr>
+</table>
+<p><b class="bad">为什么不能作为结论</b>：现有手工标注是<b>厚膜迹线、不闭合</b>——239 个标注连通域中只有 7 个能围出封闭腔。
+因此"囊泡"这一层的真值只有约 60 个可稳定派生的体，且这些体由算法定义（闭运算半径、最小体积），
+对象级指标实际衡量的是"算法之间的一致度"，而非与生物学真值的一致度。</p>
+<p>→ <b>膜的面积 / 体积分数量化可直接使用；囊泡计数与尺寸分布必须人工复核，或补充 lumen 标注后再报。</b></p>
+
+<h3>2.4 跨数据集 / 跨成像（三组对照）</h3>
+<table>
+  <tr><th>情形</th><th>结果</th></tr>
+  <tr><td>零样本换数据集（人细胞囊泡）</td><td>0.000（极性相反）→ <b>0.173</b>（极性改正后）</td></tr>
+  <tr><td>零样本换数据集（酵母细胞器膜）</td><td>自有模型 <b>0.082</b>；他数据重训模型 <b>0.227</b></td></tr>
+  <tr><td>重训 1 个训练体</td><td>留出 <b>0.344</b>（酵母）/ <b>0.638</b>（人细胞）</td></tr>
+  <tr><td>重训 2 个训练体</td><td>留出 <b>0.437</b>（+0.05）</td></tr>
+  <tr><td>换更好的成像（相位板 vs 常规）</td><td>验证 +0.09，<b>留出 −0.01</b></td></tr>
+</table>
+<p><b>核心结论</b>：跨数据集的主要障碍不是模型，而是<b>标注口径与体间异质性</b>。
+同一数据集、同一批标注人，不同体之间的可学习性相差 0.3–0.4 Dice。</p>
+
+<h2>3 · 明确的边界</h2>
+<ol>
+  <li><b>不能跨数据集零样本使用。</b>换物种、换成像、换像素尺寸都必须重训。</li>
+  <li><b>囊泡数量与尺寸分布暂不可作为结论</b>（§2.3），除非补充 lumen / 闭合轮廓标注或逐个人工核对。</li>
+  <li><b>验证分不能替代留出分。</b>同一数据集内验证体比留出体容易 0.1–0.3。</li>
+  <li><b>只能二分类。</b>不同材质需分开训练，无法一次多类。</li>
+  <li><b>参数必须按目标物重设</b>：阈值（0.35–0.90 都出现过最优）、最小对象体积、预期厚度、是否拆分粘连。</li>
+  <li><b>依赖输入质量。</b>未降噪、未修缺楔的原始重建上精度明显下降，且下降方式不可预测。</li>
+  <li><b>细小结构（&lt;50 nm）与高曲率区域</b>误差最大，膜交汇处易漏。</li>
+</ol>
+
+<h2>4 · 用新数据的标准流程</h2>
+<ol>
+  <li><b>导入</b>：工具自动检查极性（膜亮/暗，必要时自动取反）与像素尺寸（与 8.28 Å 相差 &gt;1.15 倍即告警）。
+      实测：相差 1.63 倍时零样本厚度偏 1.5 倍。</li>
+  <li><b>标注 3 个以上的体</b>（2 训 + 1 验，最好再加 1 个留出）。不要只用 1 个——验证分会虚高 0.2–0.3。</li>
+  <li><b>训练</b>：默认 60 轮、800 patch/轮，约 15–25 分钟。</li>
+  <li><b>在留出体上扫阈值</b>（界面上「扫阈值」，纯 CPU，几分钟）——这一步通常值 <b>0.10–0.15 Dice</b>，比多训一个体更划算。</li>
+  <li><b>评分</b>：读三张表——膜级（Dice/recall/precision）、对象级（F1、体积偏差）、厚度比。</li>
+  <li><b>交付前</b>：抽 3–5 个切片人工核对；厚度比偏离 1.0 超过 20% 时先查阈值，不要急着换模型。</li>
+</ol>
+
+<h2>5 · 什么时候可以放心用</h2>
+<table>
+  <tr><th style="width:52%">用途</th><th>建议</th></tr>
+  <tr><td>膜面积 / 膜体积分数 / 膜形态的<b>相对比较</b>（同样品、同成像条件）</td><td class="ok">✅ 可用，Dice 0.6–0.8 足够</td></tr>
+  <tr><td>作为<b>初稿</b>交给人工修</td><td class="ok">✅ 强烈推荐，可省 70–90% 勾画时间</td></tr>
+  <tr><td>跨样品、跨批次的<b>绝对数值</b>比较</td><td>⚠️ 需固定标注口径与阈值，并报告口径</td></tr>
+  <tr><td>囊泡<b>计数、尺寸分布、数量密度</b></td><td class="bad">❌ 暂不可，需 lumen 标注或人工逐一核对</td></tr>
+  <tr><td>直接发布未经核对的自动分割图</td><td class="bad">❌ 不建议，细小结构与膜交汇处有可见错误</td></tr>
+</table>
+
+<h2>6 · 复现与产物位置</h2>
+<table>
+  <tr><th style="width:40%">内容</th><th>路径</th></tr>
+  <tr><td>数据清单（体素尺寸、预处理标识、划分）</td><td><code>manifest.yaml</code></td></tr>
+  <tr><td>训练配置</td><td><code>configs/*.yaml</code></td></tr>
+  <tr><td>回归基线（冻结指标 + 容差）</td><td><code>reports/regression_baseline.json</code></td></tr>
+  <tr><td>逐体汇总</td><td><code>reports/cohort.md</code></td></tr>
+  <tr><td>跨数据集实验</td><td><code>reports/domain_gap_public.md</code>、<code>retrain_public_eres.md</code>、<code>cross_dataset_spe.md</code>、<code>vpp_check.md</code></td></tr>
+  <tr><td>模型卡（权重哈希、训练配置）</td><td><code>model_card.json</code></td></tr>
+</table>
+
+<h2>7 · 若要进一步提高可信度</h2>
+<ol>
+  <li><b>补 lumen / 闭合轮廓标注（20–30 个囊泡）</b>——囊泡级指标才有真值；这是唯一"从不可测到可测"的改动。</li>
+  <li><b>固定标注口径并写成文档</b>（什么算一条膜、厚度范围、是否标注低置信区域）——解决 §2.4 的体间异质性。</li>
+  <li><b>多体交叉验证</b>（7 折 × 3 种子，约 7 小时）——给出区间而非单点；在 1、2 完成前收益有限。</li>
+</ol>
+
+<div class="foot">
+  本说明中的全部数值取自 <code>reports/</code> 下对应报告，可用 <code>python tools/regress.py</code> 复现；
+  引用时请同时注明口径（全卷/块级）、数据划分（留出/训练体）与模型配置（单模型/3 种子集成）。
+</div>
+
+</body>
+</html>

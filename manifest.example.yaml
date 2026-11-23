@@ -1,0 +1,69 @@
+# tomoseg manifest — copy to manifest.yaml and edit.
+# Validated by:  python -m vesicle_shell manifest --manifest manifest.example.yaml
+#
+# Points at the lab's actual delivery format: multi-page TIFF stacks from the
+# IMOD pipeline (labels converted from .mod). Labels are uint8 0/1 membrane
+# shells. TIFF stores no voxel size, so it is declared per tomogram here.
+schema: tomoseg/manifest/1
+
+# Which upstream denoise / missing-wedge restoration produced the inputs.
+# Training and inference MUST use the same value (the trainer refuses to mix).
+# Confirmed 2026-11-03: these tomograms already went through isoNet/cryoCARE
+# style denoising + missing-wedge restoration. If some volumes came from a
+# different tool or version, give them their own manifest with another id —
+# mixing denoisers changes the noise texture the model was fitted to.
+preprocess_id: isonet2-v1
+
+materials:
+  1: membrane
+  # 2: capsid
+  # 3: tail_fiber
+
+# Expected annotation shell thickness, in voxels. Keep it in sync with how the
+# membrane is drawn in IMOD; labelqa flags anything far outside this range.
+label_thickness_voxels: [9, 22]
+
+tomograms:
+  - id: tomo11
+    image: data/images/tomo11-seg32bit_tomo.tiff
+    seg: data/labels/tomo11-seg32bit_label.tiff
+    split: val
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+    missing_wedge_deg: 35
+    notes: held out for every tool2 model so far
+
+  - id: tomo15
+    image: data/images/tomo15-seg32bit_tomo.tiff
+    seg: data/labels/tomo15-seg32bit_label.tiff
+    split: train
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+
+  - id: tomo2-0720
+    image: data/images/tomo2-0720-seg32bit_tomo.tiff
+    seg: data/labels/tomo2-0720-seg32bit_label.tiff
+    split: train
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+
+  - id: tomo2-0726
+    image: data/images/tomo2-0726-seg32bit_tomo.tiff
+    seg: data/labels/tomo2-0726-seg32bit_label.tiff
+    split: train
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+
+  - id: tomo3-0720
+    image: data/images/tomo3-0720-seg32bit_tomo.tiff
+    seg: data/labels/tomo3-0720-seg32bit_label.tiff
+    split: train
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+
+  - id: tomo4-0720-01
+    image: data/images/tomo4-0720-01-seg32bit_tomo.tiff
+    seg: data/labels/tomo4-0720-01-seg32bit_label.tiff
+    split: train
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+
+  - id: tomo4-0720-bin2
+    image: data/images/tomo4-0720-bin2-seg32bit_tomo.tiff
+    seg: data/labels/tomo4-0720-bin2-seg32bit_label.tiff
+    split: train
+    voxel_size_angstrom: [8.28, 8.28, 8.28]

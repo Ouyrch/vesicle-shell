@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install CPU torch and dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+          pip install -e .[dev]
+
+      - name: CLI smoke test
+        run: |
+          python -m vesicle_shell --help
+          python -m vesicle_shell manifest --manifest manifest.example.yaml || true
+
+      - name: Unit tests (synthetic, no data needed)
+        run: pytest -q
+
+      - name: Byte-compile every module
+        run: python -m compileall -q vesicle_shell app tools

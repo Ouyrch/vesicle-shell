@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vesicle-shell"
+version = "2.0.0"
+description = "Membrane segmentation and vesicle instance derivation for cryo-electron tomograms"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Ruochen Ouyang" }]
+keywords = ["cryo-ET", "cryo-electron tomography", "membrane segmentation", "vesicle", "deep learning"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Image Processing",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+]
+dependencies = [
+  "numpy>=1.23",
+  "scipy>=1.9",
+  "tifffile>=2022.8.8",
+  "mrcfile>=1.4",
+  "scikit-image>=0.19",
+  "tqdm>=4.64",
+  "pyyaml>=6.0",
+  "torch>=2.0",
+  "torchvision>=0.15",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.urls]
+Homepage = "https://github.com/Ouyrch/vesicle-shell"
+Documentation = "docs/INSTALL_WINDOWS.md"
+
+[project.scripts]
+vesicle-shell = "vesicle_shell.cli:main"
+
+[tool.setuptools]
+packages = ["vesicle_shell"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

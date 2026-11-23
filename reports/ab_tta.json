@@ -1,0 +1,31 @@
+[
+  {
+    "dice": 0.6172786036371753,
+    "recall": 0.6864385554402392,
+    "precision": 0.5607790763521726,
+    "surface_dice": null,
+    "gt_bodies": 60,
+    "pred_bodies": 71,
+    "interior_voxel_ratio": 1.0333186241909853,
+    "fp_per_um3_patch": 667.9298130081088,
+    "instance_tp_0.5": 25,
+    "instance_fp_0.5": 46,
+    "instance_fn_0.5": 35,
+    "instance_precision_0.5": 0.352112676056338,
+    "instance_recall_0.5": 0.4166666666666667,
+    "instance_f1_0.5": 0.38167938931297707,
+    "volume_bias_0.5": 0.06282581918166481,
+    "fp_per_um3_bodies_0.5": 90.90169052773078,
+    "instance_tp_0.3": 31,
+    "instance_fp_0.3": 40,
+    "instance_fn_0.3": 29,
+    "instance_precision_0.3": 0.43661971830985913,
+    "instance_recall_0.3": 0.5166666666666667,
+    "instance_f1_0.3": 0.4732824427480916,
+    "volume_bias_0.3": 0.08975522601393604,
+    "fp_per_um3_bodies_0.3": 79.04494828498329,
+    "name": "s7+tta@0.45",
+    "threshold": 0.45,
+    "seconds": 172
+  }
+]

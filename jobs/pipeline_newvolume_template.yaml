@@ -1,0 +1,41 @@
+# Template for a NEW tomogram that has no annotation yet (split: test, no seg).
+#
+# 1. copy to jobs/pipeline_<id>.yaml
+# 2. replace TOMOID / paths
+# 3. python tools/batch.py jobs/pipeline_<id>.yaml --resume
+#
+# No regress / no GT preview here: there is nothing to score against yet. Once the
+# volume is annotated, add a `regress` job and a preview --gt.
+jobs:
+  - type: predict
+    name: TOMOID_ensemble
+    manifest: manifest.yaml
+    tomo: TOMOID
+    checkpoints: "s7=checkpoints/seed_2p5d_s7/best.pt,s13=checkpoints/seed_2p5d_s13/best.pt,e1=checkpoints/e1_2p5d_t3/best.pt"
+    out_dir: predictions/TOMOID
+    threshold: 0.45
+    min_component_voxels: 1500
+    save_prob: true
+
+  - type: preview
+    name: TOMOID_preview
+    pred: predictions/TOMOID/TOMOID_shell.mrc
+    prob: predictions/TOMOID/TOMOID_prob.npy
+    out: previews/TOMOID
+    n: 8
+    scale: 2
+
+  - type: bodies
+    name: TOMOID_bodies
+    shell: predictions/TOMOID/TOMOID_shell.mrc
+    out: predictions/TOMOID/TOMOID_bodies.mrc
+    min_voxels: 1500
+    closing_radius: 4
+
+  - type: export
+    name: TOMOID_export_bodies
+    label: predictions/TOMOID/TOMOID_bodies.mrc
+    out: exports/TOMOID_bodies
+    formats: csv,stl
+    min_voxels: 1500
+    max_stl: 10

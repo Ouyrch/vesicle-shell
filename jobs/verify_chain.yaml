@@ -1,0 +1,25 @@
+# Verification run: the three cheap stages, reusing the existing prediction.
+jobs:
+  - type: bodies
+    name: tomo11_bodies
+    shell: predictions/ens3_tomo11/tomo11_shell.mrc
+    out: predictions/ens3_tomo11/tomo11_bodies.mrc
+    min_voxels: 1500
+    closing_radius: 4
+
+  - type: export
+    name: tomo11_export_bodies
+    label: predictions/ens3_tomo11/tomo11_bodies.mrc
+    out: exports/ens3_tomo11_bodies
+    formats: csv,stl
+    min_voxels: 1500
+    max_stl: 5
+
+  - type: preview
+    name: tomo11_preview
+    pred: predictions/ens3_tomo11/tomo11_shell.mrc
+    gt: E:/my_segmentation_tool/train_data/labels/tomo11-seg32bit_label.tiff
+    prob: predictions/ens3_tomo11/tomo11_prob.npy
+    out: previews/tomo11
+    n: 6
+    scale: 2

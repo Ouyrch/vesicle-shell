@@ -1,0 +1,104 @@
+{
+  "tomo": "tomo11",
+  "rows": [
+    {
+      "model": "ensemble",
+      "threshold": 0.4,
+      "dice": 0.6157373493678586,
+      "recall": 0.6810586428084843,
+      "precision": 0.5618495663140589,
+      "surface_dice": 0.3912286962007008,
+      "instances": 457,
+      "gt_coverage": 0.5220588235294118,
+      "fp_per_um3": 845.7809466493212
+    },
+    {
+      "model": "ensemble",
+      "threshold": 0.45,
+      "dice": 0.622024457381328,
+      "recall": 0.6624694840097318,
+      "precision": 0.5862337668187529,
+      "surface_dice": 0.3996790463411914,
+      "instances": 419,
+      "gt_coverage": 0.5147058823529411,
+      "fp_per_um3": 770.6882457785871
+    },
+    {
+      "model": "ensemble",
+      "threshold": 0.5,
+      "dice": 0.6278460145450457,
+      "recall": 0.6403171749715549,
+      "precision": 0.6158513633758511,
+      "surface_dice": 0.4081101860216382,
+      "instances": 364,
+      "gt_coverage": 0.49264705882352944,
+      "fp_per_um3": 660.0253181796105
+    },
+    {
+      "model": "s7",
+      "threshold": 0.4,
+      "dice": 0.5920851262353135,
+      "recall": 0.679384817579979,
+      "precision": 0.5246664577108898,
+      "surface_dice": 0.3653282127328948,
+      "instances": 487,
+      "gt_coverage": 0.5514705882352942,
+      "fp_per_um3": 905.0646578630586
+    },
+    {
+      "model": "s7",
+      "threshold": 0.45,
+      "dice": 0.5969074080493767,
+      "recall": 0.6681811187386663,
+      "precision": 0.5393733921549829,
+      "surface_dice": 0.37115505315177194,
+      "instances": 466,
+      "gt_coverage": 0.5441176470588235,
+      "fp_per_um3": 865.542183720567
+    },
+    {
+      "model": "s7",
+      "threshold": 0.5,
+      "dice": 0.6008119225899915,
+      "recall": 0.657113131330576,
+      "precision": 0.5533970676207397,
+      "surface_dice": 0.3758320621132424,
+      "instances": 448,
+      "gt_coverage": 0.5294117647058824,
+      "fp_per_um3": 829.9719569923245
+    },
+    {
+      "model": "s13",
+      "threshold": 0.4,
+      "dice": 0.610460000693698,
+      "recall": 0.6368531495434984,
+      "precision": 0.586167423857502,
+      "surface_dice": 0.37440952439998,
+      "instances": 566,
+      "gt_coverage": 0.47058823529411764,
+      "fp_per_um3": 1063.1545544330252
+    },
+    {
+      "model": "s13",
+      "threshold": 0.45,
+      "dice": 0.6136245453460714,
+      "recall": 0.624214990521254,
+      "precision": 0.6033874605007191,
+      "surface_dice": 0.3788984458378223,
+      "instances": 520,
+      "gt_coverage": 0.47058823529411764,
+      "fp_per_um3": 970.2767401981699
+    },
+    {
+      "model": "s13",
+      "threshold": 0.5,
+      "dice": 0.6156073800806243,
+      "recall": 0.6118862148938328,
+      "precision": 0.6193740824794431,
+      "surface_dice": 0.3817989038537331,
+      "instances": 485,
+      "gt_coverage": 0.4632352941176471,
+      "fp_per_um3": 901.1124104488096
+    }
+  ]
+}

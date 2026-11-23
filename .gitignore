@@ -1,0 +1,39 @@
+# ---- data: never in the repository (tomograms are gigabytes) ----
+data/
+*.mrc
+*.rec
+*.st
+*.tiff
+*.tif
+*.npy
+*.npz
+*.h5
+*.stl
+
+# ---- produced by runs ----
+checkpoints/
+predictions/
+exports/
+previews/
+runs/
+cache/
+logs/
+*.log
+
+# ---- per-machine state, never shared ----
+manifest.yaml
+manifest.public_*.yaml
+model_card.json
+*.lnk
+.vscode/
+.idea/
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/

@@ -1,0 +1,80 @@
+# Seed replicate of the 2.5D recipe (seed 33) for the noise floor.
+# Identical to e1_2p5d.yaml apart from training.seed and the checkpoint dir.
+augmentation:
+  enabled: true
+  flip_probability: 0.5
+  intensity_scale_sigma: 0.15
+  intensity_shift_sigma: 0.1
+  noise_sigma: 0.03
+  rotation_probability: 0.5
+data:
+  cache_in_memory: true
+  expect_preprocess_id: isonet2-v1
+  manifest: manifest.example.yaml
+  normalization_stride: 8
+  normalize: true
+  thickness: 3
+loss:
+  bce_weight: 1.0
+  dice_weight: 1.0
+  positive_weight: 5.0
+  tversky_alpha: 0.3
+  tversky_beta: 0.7
+  tversky_weight: 1.0
+model:
+  arch: unet2d
+  base_channels: 32
+  depth: 4
+  in_channels: 3
+  out_channels: 1
+postprocess:
+  closing_radius: 1
+  min_component_voxels: 1500  # real vesicle shells are ~1e4 voxels; 16 kept 1.2k speckles
+  threshold: 0.5
+predict:
+  amp: true
+  batch_size: 4
+  checkpoint: checkpoints/seed_2p5d_s33/best.pt
+  device: auto
+  overlap: 0.5
+  patch_size_zyx:
+  - 1
+  - 256
+  - 256
+training:
+  amp: true
+  batch_size: 4
+  checkpoint_dir: checkpoints/seed_2p5d_s33
+  device: auto
+  early_stopping_patience: 25
+  epochs: 60
+  foreground_probability: 0.75
+  gradient_clip: 1.0
+  learning_rate: 0.001
+  min_foreground_voxels: 64
+  min_learning_rate: 1.0e-06
+  monitor: surface_dice
+  num_workers: 0
+  patch_size_zyx:
+  - 1
+  - 256
+  - 256
+  resample_each_epoch: true
+  samples_per_epoch: 800
+  seed: 33
+  surface_tolerance_voxels: 1.5
+  validation_samples: 160
+  warmup_epochs: 5
+  weight_decay: 0.0001
+validation:
+  batch_size: 4
+  interval: 5
+  margin: 8
+  mode: volume
+  sampling: dense
+  seed: 33
+  slab_size_zyx:
+  - 64
+  - 320
+  - 320
+  slabs_per_volume: 6

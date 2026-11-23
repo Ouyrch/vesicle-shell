@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<style>
+  .wrap { width: 920px; font-family: var(--font, system-ui); color: var(--foreground); }
+  h3 { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; }
+  .grid { display: flex; gap: 16px; align-items: stretch; margin-top: 10px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--card); }
+  .caption { font-size: 12.5px; color: var(--muted-foreground); line-height: 1.6; }
+  table { border-collapse: collapse; font-size: 12.5px; }
+  td { padding: 3px 10px 3px 0; vertical-align: top; }
+  td.k { color: var(--muted-foreground); white-space: nowrap; }
+  code { background: var(--accent); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<svg width="900" height="720" viewBox="0 0 900 720" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="currentColor" opacity="0.7"/>
+    </marker>
+  </defs>
+
+  <!-- ================= Panel A ================= -->
+  <text x="10" y="22" font-size="14" font-weight="600" fill="currentColor">① 单层切片：轮廓画在腔体内侧，闭合</text>
+
+  <circle cx="180" cy="215" r="128" fill="rgba(148,163,184,0.16)" stroke="#94a3b8" stroke-width="2"/>
+  <circle cx="180" cy="215" r="100" fill="rgba(16,185,129,0.15)" stroke="#10b981" stroke-width="1.5"/>
+  <circle cx="180" cy="215" r="94" fill="none" stroke="#10b981" stroke-width="2.4" stroke-dasharray="7 5"/>
+
+  <!-- callouts -->
+  <g stroke="currentColor" stroke-width="1" opacity="0.45" fill="none">
+    <path d="M300,120 L246,150"/>
+    <path d="M310,215 L276,215"/>
+    <path d="M104,96 L138,146"/>
+  </g>
+  <text x="306" y="116" font-size="12" fill="#94a3b8">膜 = 1（已有，不动）</text>
+  <text x="316" y="219" font-size="12" fill="#10b981">lumen = 2（新材质）</text>
+  <text x="14" y="90" font-size="12" fill="#10b981">闭合轮廓</text>
+  <text x="14" y="106" font-size="11.5" fill="currentColor" opacity="0.7">离膜内侧留 1–2 体素</text>
+
+  <!-- ruler -->
+  <g stroke="currentColor" opacity="0.4" stroke-width="1">
+    <path d="M92,362 L268,362" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  </g>
+  <text x="96" y="380" font-size="11.5" fill="currentColor" opacity="0.65">等效直径 → 评测换算成体积</text>
+
+  <!-- ================= Panel B ================= -->
+  <text x="470" y="22" font-size="14" font-weight="600" fill="currentColor">② 多层：逐层画，面积随球体变化</text>
+
+  <rect x="470" y="48" width="122" height="122" rx="8" fill="rgba(148,163,184,0.09)" stroke="var(--border)"/>
+  <circle cx="531" cy="109" r="30" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="478" y="64" font-size="10.5" fill="currentColor" opacity="0.6">z = 96</text>
+
+  <rect x="602" y="48" width="122" height="122" rx="8" fill="rgba(148,163,184,0.09)" stroke="var(--border)"/>
+  <circle cx="663" cy="109" r="47" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="610" y="64" font-size="10.5" fill="currentColor" opacity="0.6">z = 108</text>
+
+  <rect x="734" y="48" width="122" height="122" rx="8" fill="rgba(148,163,184,0.09)" stroke="var(--border)"/>
+  <circle cx="795" cy="109" r="52" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="742" y="64" font-size="10.5" fill="currentColor" opacity="0.6">z = 120</text>
+
+  <text x="470" y="196" font-size="12" fill="currentColor" opacity="0.72">赤道层最大，两极缩小，填成一个椭球</text>
+  <text x="470" y="218" font-size="12" fill="currentColor" opacity="0.72">相邻层半径变化别超过 ~1.5 倍</text>
+  <text x="470" y="248" font-size="12" fill="#f59e0b">可选：隔 3–5 层画一版，再用 3dmod 插值，</text>
+  <text x="470" y="266" font-size="12" fill="#f59e0b">但插值结果必须逐层回看（容易鼓到膜上）</text>
+
+  <line x1="10" y1="404" x2="890" y2="404" stroke="currentColor" opacity="0.12"/>
+
+  <!-- ================= Panel C ================= -->
+  <text x="10" y="436" font-size="14" font-weight="600" fill="currentColor">③ 四种常见错误（验收会直接报出来）</text>
+
+  <g transform="translate(10,454)">
+    <circle cx="62" cy="62" r="54" fill="rgba(148,163,184,0.16)" stroke="#94a3b8"/>
+    <circle cx="62" cy="62" r="52" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-dasharray="6 4"/>
+    <text x="0" y="140" font-size="12" fill="#ef4444">画到膜上</text>
+    <text x="0" y="156" font-size="11" fill="currentColor" opacity="0.6">与膜重叠 &gt; 30%</text>
+  </g>
+
+  <g transform="translate(238,454)">
+    <circle cx="62" cy="62" r="54" fill="rgba(148,163,184,0.16)" stroke="#94a3b8"/>
+    <path d="M62,8 A54,54 0 1,1 24,26" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-dasharray="6 4"/>
+    <circle cx="62" cy="8" r="4" fill="#ef4444"/>
+    <circle cx="24" cy="26" r="4" fill="#ef4444"/>
+    <text x="0" y="140" font-size="12" fill="#ef4444">不闭合</text>
+    <text x="0" y="156" font-size="11" fill="currentColor" opacity="0.6">只描线不填充，结果是空的</text>
+  </g>
+
+  <g transform="translate(466,454)">
+    <rect x="6" y="18" width="52" height="46" rx="4" fill="rgba(148,163,184,0.09)" stroke="var(--border)"/>
+    <circle cx="32" cy="41" r="8" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="5 3"/>
+    <rect x="66" y="18" width="52" height="46" rx="4" fill="rgba(148,163,184,0.09)" stroke="var(--border)"/>
+    <circle cx="92" cy="41" r="20" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="5 3"/>
+    <text x="6" y="80" font-size="10.5" fill="currentColor" opacity="0.55">z, z+1</text>
+    <text x="0" y="140" font-size="12" fill="#ef4444">跨层跳变</text>
+    <text x="0" y="156" font-size="11" fill="currentColor" opacity="0.6">半径突变，边界是假的</text>
+  </g>
+
+  <g transform="translate(694,454)">
+    <circle cx="44" cy="72" r="38" fill="rgba(148,163,184,0.16)" stroke="#94a3b8"/>
+    <circle cx="86" cy="72" r="32" fill="rgba(148,163,184,0.16)" stroke="#94a3b8"/>
+    <ellipse cx="65" cy="72" rx="60" ry="36" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-dasharray="6 4"/>
+    <text x="0" y="140" font-size="12" fill="#ef4444">两个画成一个</text>
+    <text x="0" y="156" font-size="11" fill="currentColor" opacity="0.6">粘连分不清就不要标</text>
+  </g>
+</svg>
+
+<div class="grid">
+  <div class="card" style="flex:1.15">
+    <h3>栅格化之后长这样</h3>
+    <div class="caption">
+      膜和腔体存在同一个 uint8 体里，靠标签值区分：
+      <svg width="360" height="34" style="margin-top:8px; display:block">
+        <rect x="0" y="5" width="56" height="20" fill="rgba(148,163,184,0.35)" stroke="#94a3b8"/>
+        <rect x="56" y="5" width="212" height="20" fill="rgba(16,185,129,0.25)" stroke="#10b981"/>
+        <rect x="268" y="5" width="56" height="20" fill="rgba(148,163,184,0.35)" stroke="#94a3b8"/>
+        <text x="22" y="19" font-size="11" fill="currentColor">1</text>
+        <text x="140" y="19" font-size="11" fill="#10b981">2 = lumen</text>
+        <text x="290" y="19" font-size="11" fill="currentColor">1</text>
+      </svg>
+    </div>
+  </div>
+  <div class="card" style="flex:1">
+    <h3>验收（check_lumen.py）</h3>
+    <table>
+      <tr><td class="k">体积</td><td>≥ 500 体素</td></tr>
+      <tr><td class="k">泄漏</td><td>不接触体边界</td></tr>
+      <tr><td class="k">与膜重叠</td><td>≤ 30%</td></tr>
+      <tr><td class="k">长宽比</td><td>≤ 4</td></tr>
+      <tr><td class="k">数量</td><td>20–30 个（大中小都有）</td></tr>
+    </table>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

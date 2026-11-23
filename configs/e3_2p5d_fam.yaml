@@ -1,0 +1,84 @@
+# E3 — 2.5D + Fourier amplitude matching (radial spectrum aligned to the
+# dataset mean). Same data/epochs/augmentation as e1_2p5d.yaml, one variable.
+# Motivated by tools/spectrum.py: radial power differs by ~0.65 decades across
+# the seven volumes, while the missing wedge is already filled upstream.
+data:
+  manifest: manifest.example.yaml
+  normalize: true
+  normalization_stride: 8
+  cache_in_memory: true
+  expect_preprocess_id: isonet2-v1
+  thickness: 3
+model:
+  arch: unet2d
+  in_channels: 3
+  out_channels: 1
+  base_channels: 32
+  depth: 4
+loss:
+  bce_weight: 1.0
+  dice_weight: 1.0
+  tversky_weight: 1.0
+  positive_weight: 5.0
+  tversky_alpha: 0.3
+  tversky_beta: 0.7
+training:
+  device: auto
+  seed: 42
+  patch_size_zyx:
+  - 1
+  - 256
+  - 256
+  batch_size: 4
+  epochs: 60
+  samples_per_epoch: 800
+  validation_samples: 160
+  foreground_probability: 0.75
+  min_foreground_voxels: 64
+  learning_rate: 0.001
+  min_learning_rate: 1.0e-06
+  warmup_epochs: 5
+  resample_each_epoch: true
+  weight_decay: 0.0001
+  gradient_clip: 1.0
+  amp: true
+  num_workers: 0
+  early_stopping_patience: 25
+  monitor: surface_dice
+  surface_tolerance_voxels: 1.5
+  checkpoint_dir: checkpoints/e3_2p5d_fam
+augmentation:
+  enabled: true
+  flip_probability: 0.5
+  rotation_probability: 0.5
+  intensity_scale_sigma: 0.15
+  intensity_shift_sigma: 0.1
+  noise_sigma: 0.03
+  fourier_amp_match: true
+  fourier_amp_strength: 0.5
+validation:
+  mode: volume
+  sampling: dense
+  margin: 8
+  interval: 5
+  slab_size_zyx:
+  - 64
+  - 320
+  - 320
+  slabs_per_volume: 6
+  batch_size: 4
+  seed: 0
+postprocess:
+  threshold: 0.5
+  min_component_voxels: 1500  # real vesicle shells are ~1e4 voxels; 16 kept 1.2k speckles
+  closing_radius: 1
+predict:
+  device: auto
+  checkpoint: checkpoints/e3_2p5d_fam/best.pt
+  patch_size_zyx:
+  - 1
+  - 256
+  - 256
+  overlap: 0.5
+  batch_size: 4
+  amp: true

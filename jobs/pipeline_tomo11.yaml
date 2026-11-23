@@ -1,0 +1,49 @@
+# Full pipeline for one tomogram: predict (3-seed ensemble) -> score -> bodies ->
+# export -> preview. Run with:
+#   python tools/batch.py jobs/pipeline_tomo11.yaml --resume
+#
+# Numbers land in reports/, artefacts in predictions/ and exports/. The regress job
+# compares against the frozen baseline and only complains beyond the seed noise.
+jobs:
+  - type: predict
+    name: tomo11_ensemble
+    manifest: manifest.example.yaml
+    tomo: tomo11
+    checkpoints: "s7=checkpoints/seed_2p5d_s7/best.pt,s13=checkpoints/seed_2p5d_s13/best.pt,e1=checkpoints/e1_2p5d_t3/best.pt"
+    out_dir: predictions/ens3_tomo11
+    threshold: 0.45
+    min_component_voxels: 1500
+    save_prob: true
+    save_instances: true
+
+  - type: regress
+    name: tomo11_regress
+    manifest: manifest.example.yaml
+    tomo: tomo11
+    pred: predictions/ens3_tomo11/tomo11_shell.mrc
+    baseline: reports/regression_baseline.json
+    out: reports/regression_tomo11.md
+
+  - type: bodies
+    name: tomo11_bodies
+    shell: predictions/ens3_tomo11/tomo11_shell.mrc
+    out: predictions/ens3_tomo11/tomo11_bodies.mrc
+    min_voxels: 1500
+    closing_radius: 4
+
+  - type: export
+    name: tomo11_export_bodies
+    label: predictions/ens3_tomo11/tomo11_bodies.mrc
+    out: exports/ens3_tomo11_bodies
+    formats: csv,stl
+    min_voxels: 1500
+    max_stl: 5
+
+  - type: preview
+    name: tomo11_preview
+    pred: predictions/ens3_tomo11/tomo11_shell.mrc
+    gt: E:/my_segmentation_tool/train_data/labels/tomo11-seg32bit_label.tiff
+    prob: predictions/ens3_tomo11/tomo11_prob.npy
+    out: previews/tomo11
+    n: 6
+    scale: 2

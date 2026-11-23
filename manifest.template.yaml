@@ -1,0 +1,44 @@
+# Manifest template -- copy to manifest.yaml and edit.
+#
+# Copy with:  cp manifest.template.yaml manifest.yaml        (Git Bash)
+#             copy manifest.template.yaml manifest.yaml     (cmd)
+# The GUI writes to manifest.yaml; the file itself is git-ignored.
+#
+# Rules that the loader enforces:
+#   * voxel_size_angstrom is mandatory -- TIFF carries no pixel size and a wrong
+#     value scales every length (2x) and volume (8x) you later report;
+#   * preprocess_id must match data.expect_preprocess_id in the training config, so a
+#     model is never trained on one preprocessing and deployed on another;
+#   * split: train and val need a seg; test may omit it (inference only);
+#   * paths may be relative to this file (recommended) or absolute.
+
+preprocess_id: my-preprocess-v1        # e.g. isonet2-v1, cryocare-v2, raw
+label_thickness_voxels: [9, 22]        # membrane shells in voxels; cells for solids
+
+tomograms:
+  - id: sample_a
+    image: data/sample_a_tomo.mrc
+    seg: data/sample_a_label.mrc       # omit for split: test
+    split: train
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+    # invert: true                     # only if membranes are BRIGHTER than background
+    notes: "first training volume"
+
+  - id: sample_b
+    image: data/sample_b_tomo.mrc
+    seg: data/sample_b_label.mrc
+    split: train
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+
+  - id: sample_c
+    image: data/sample_c_tomo.mrc
+    seg: data/sample_c_label.mrc
+    split: val
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+
+  - id: sample_d
+    image: data/sample_d_tomo.mrc
+    seg: data/sample_d_label.mrc
+    split: test
+    voxel_size_angstrom: [8.28, 8.28, 8.28]
+    notes: "held out, never trained on"

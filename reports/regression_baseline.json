@@ -1,0 +1,39 @@
+{
+  "tomo": "tomo11",
+  "source": "predictions\\ens3_tomo11\\tomo11_shell.mrc",
+  "frozen": "2026-11-05T05:29:48+00:00",
+  "tolerance": {
+    "dice": 0.02,
+    "recall": 0.03,
+    "precision": 0.03,
+    "surface_dice": 0.03,
+    "instance_f1_0.5": 0.06,
+    "volume_bias_0.5": 0.05
+  },
+  "metrics": {
+    "dice": 0.639185134568953,
+    "recall": 0.6252098006148054,
+    "precision": 0.6537995357545578,
+    "surface_dice": 0.41605445366665056,
+    "gt_bodies": 60,
+    "pred_bodies": 63,
+    "interior_voxel_ratio": 0.9936714673250904,
+    "fp_per_um3_patch": 646.1924522297384,
+    "instance_tp_0.5": 26,
+    "instance_fp_0.5": 37,
+    "instance_fn_0.5": 34,
+    "instance_precision_0.5": 0.4126984126984127,
+    "instance_recall_0.5": 0.43333333333333335,
+    "instance_f1_0.5": 0.4227642276422764,
+    "volume_bias_0.5": 0.058643346194286405,
+    "fp_per_um3_bodies_0.5": 73.11657716360955,
+    "instance_tp_0.3": 32,
+    "instance_fp_0.3": 31,
+    "instance_fn_0.3": 28,
+    "instance_precision_0.3": 0.5079365079365079,
+    "instance_recall_0.3": 0.5333333333333333,
+    "instance_f1_0.3": 0.5203252032520326,
+    "volume_bias_0.3": 0.08749396335241724,
+    "fp_per_um3_bodies_0.3": 61.25983492086205
+  }
+}

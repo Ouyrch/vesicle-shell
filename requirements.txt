@@ -1,0 +1,10 @@
+# Runtime dependencies (torch is installed separately by install.ps1 so the CUDA
+# build can be chosen; a plain `pip install -r requirements.txt` gets the CPU build,
+# which still runs inference -- roughly 3x slower on a 900 Mvox tomogram).
+numpy>=1.23
+scipy>=1.9
+tifffile>=2022.8.8
+mrcfile>=1.4
+scikit-image>=0.19
+tqdm>=4.64
+pyyaml>=6.0
