@@ -44,9 +44,14 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
 `install.ps1` creates a conda environment (`tomo`, Python 3.10), installs the CUDA build of
-PyTorch (pass `-Cpu` for a CPU-only machine), and puts a **囊泡分割工具** shortcut on the
-desktop that starts the GUI without a console window. Details and manual steps:
-[`docs/INSTALL_WINDOWS.md`](docs/INSTALL_WINDOWS.md).
+PyTorch (pass `-Cpu` for a CPU-only machine), and puts a **vesicle-shell** shortcut on the
+desktop that starts the GUI without a console window.
+
+Step-by-step, from a machine with nothing installed — with the expected output of every
+command and what to do when it does not appear:
+**[`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md)** (printable:
+[`docs/DEPLOYMENT_GUIDE.pdf`](docs/DEPLOYMENT_GUIDE.pdf)). Short version:
+[`START_HERE.txt`](START_HERE.txt).
 
 **Weights are not in the repository** (210 MB). Download `vesicle-shell-<ver>-with-weights.zip` from the
 GitHub release page (it unpacks straight into a working folder), or train your own (see below).

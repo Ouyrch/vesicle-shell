@@ -137,5 +137,10 @@ if ($missing.Count -gt 0) {
 }
 
 Say ""
+Say ""
+Say "Step-by-step guide : docs\DEPLOYMENT_GUIDE.md"
+Say "                    docs\DEPLOYMENT_GUIDE.pdf (printable)"
+Say "Read before publishing numbers: docs\capability_and_limits.pdf"
+Say ""
 Say "Done. Start the tool with the desktop shortcut, or:"
 Say "  $conda run -n $EnvName python app\workbench.py 8765 --open-browser"

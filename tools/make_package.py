@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 INCLUDE = [
     "app", "vesicle_shell", "tools", "configs", "docs", "tests",
-    "README.md", "README_vesicle_shell.md", "LICENSE", "CHANGELOG.md",
+    "README.md", "README_vesicle_shell.md", "LICENSE", "CHANGELOG.md", "START_HERE.txt",
     "pyproject.toml", "requirements.txt", ".gitignore",
     "manifest.template.yaml", "manifest.example.yaml",
     "install.ps1", "run_gui.bat", "run_gui.vbs",

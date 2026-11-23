@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>部署安装教程（从一台什么都没装的 Windows 电脑开始）</title>
+<style>
+:root{--ink:#1a1c1e;--muted:#5c666e;--line:#d7dde2;--accent:#b8860b}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:28px 40px 60px;max-width:820px;color:var(--ink);
+     font:14.5px/1.7 "Microsoft YaHei","Segoe UI",system-ui,sans-serif}
+h1{font-size:24px;margin:0 0 14px;line-height:1.35}
+h2{font-size:18px;margin:26px 0 10px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;margin:18px 0 6px}
+p{margin:8px 0}
+ul,ol{margin:8px 0 12px;padding-left:24px}
+li{margin:3px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0 14px;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#f4f6f8;font-weight:600}
+code{background:#f2f4f6;padding:1px 5px;border-radius:3px;font-size:12.8px}
+pre{background:#f6f8fa;border:1px solid var(--line);border-radius:4px;padding:10px 12px;
+    overflow-x:auto;font-size:12.5px;line-height:1.55}
+pre code{background:none;padding:0}
+blockquote{border-left:3px solid var(--accent);background:#fbf8ef;margin:12px 0;padding:8px 14px}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+@media print{
+  body{padding:0;font-size:10.2pt;max-width:none}
+  h1{font-size:17pt} h2{font-size:13pt;page-break-after:avoid} h3{font-size:11pt}
+  table{page-break-inside:avoid;font-size:9pt} pre{page-break-inside:avoid;font-size:8.6pt}
+}
+</style></head><body>
+<h1 id="windows">部署安装教程（从一台什么都没装的 Windows 电脑开始）</h1>
+<p>本教程按"一步一步照做"写：每一步都给出<strong>要敲的命令</strong>、<strong>应该看到的输出</strong>、<strong>看不到时的处理</strong>。
+全程约 20–40 分钟，其中 10–25 分钟是下载依赖。</p>
+<p>教程里出现的 <code>tomo</code> 是 conda 环境名，<code>vesicle-shell</code> 是代码目录名，都可以改，改了就全文替换。</p>
+<hr>
+<h2 id="_1">目录</h2>
+<table>
+<thead>
+<tr>
+<th>章节</th>
+<th>内容</th>
+<th>耗时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>检查这台电脑能不能跑</td>
+<td>2 分钟</td>
+</tr>
+<tr>
+<td>2</td>
+<td>装 Miniconda</td>
+<td>5 分钟</td>
+</tr>
+<tr>
+<td>3</td>
+<td>拿到代码</td>
+<td>2 分钟</td>
+</tr>
+<tr>
+<td>4</td>
+<td>一键安装</td>
+<td>10–25 分钟（主要在下载）</td>
+</tr>
+<tr>
+<td>5</td>
+<td>放模型权重</td>
+<td>2 分钟</td>
+</tr>
+<tr>
+<td>6</td>
+<td>第一次启动</td>
+<td>1 分钟</td>
+</tr>
+<tr>
+<td>7</td>
+<td>导入自己的数据</td>
+<td>5 分钟</td>
+</tr>
+<tr>
+<td>8</td>
+<td>训练</td>
+<td>15–40 分钟</td>
+</tr>
+<tr>
+<td>9</td>
+<td>预测 / 扫阈值 / 评分</td>
+<td>5–15 分钟</td>
+</tr>
+<tr>
+<td>10</td>
+<td>迁移、升级、卸载</td>
+<td>—</td>
+</tr>
+<tr>
+<td>11</td>
+<td>故障排查（按症状查）</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="1">1. 检查这台电脑能不能跑</h2>
+<p>打开 <strong>PowerShell</strong>（开始菜单里搜 "PowerShell"），逐条执行。</p>
+<p><strong>1.1 系统版本</strong></p>
+<pre><code class="language-powershell">winver
+</code></pre>
+<p>看到 Windows 10 或 11 即可。低于 Windows 10 不支持（脚本用了较新的 PowerShell 语法）。</p>
+<p><strong>1.2 显卡</strong></p>
+<pre><code class="language-powershell">nvidia-smi
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>看到什么</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一张表格，右上角 <code>CUDA Version: 12.x</code>，显存 ≥ 8192 MiB</td>
+<td>可以用 GPU，正常路径</td>
+</tr>
+<tr>
+<td>一张表格，显存 4096–6144 MiB</td>
+<td>能跑，训练时把 <code>batch_size</code> 改成 1（第 8 章）</td>
+</tr>
+<tr>
+<td><code>'nvidia-smi' 不是内部或外部命令</code></td>
+<td>没有 NVIDIA 显卡或驱动，<strong>改用 CPU 模式</strong>：安装时加 <code>-Cpu</code>，其余步骤不变</td>
+</tr>
+</tbody>
+</table>
+<p><strong>1.3 磁盘空间</strong></p>
+<pre><code class="language-powershell">Get-PSDrive C | Select-Object Used,Free
+</code></pre>
+<p>需要 <strong>≥ 50 GB 空闲</strong>。一个 900 Mvox 的断层图推理一次会产生约 6 GB（概率图 + 膜壳）。</p>
+<p><strong>1.4 conda（有就跳过第 2 章）</strong></p>
+<pre><code class="language-powershell">conda --version
+</code></pre>
+<ul>
+<li>打印 <code>conda 2x.x.x</code> → 已有 conda，<strong>跳到第 3 章</strong>；</li>
+<li>报错 → 做第 2 章。</li>
+</ul>
+<hr>
+<h2 id="2-miniconda">2. 装 Miniconda</h2>
+<p><strong>2.1</strong> 打开 <a href="https://docs.conda.io/en/latest/miniconda.html">https://docs.conda.io/en/latest/miniconda.html</a>，下载 <strong>Miniconda3 Windows 64-bit</strong>。</p>
+<p><strong>2.2</strong> 双击安装包，按下面选：</p>
+<table>
+<thead>
+<tr>
+<th>安装页面</th>
+<th>选什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Welcome</td>
+<td>Next</td>
+</tr>
+<tr>
+<td>License Agreement</td>
+<td>I Agree</td>
+</tr>
+<tr>
+<td>Install for</td>
+<td><strong>Just Me (recommended)</strong></td>
+</tr>
+<tr>
+<td>Destination Folder</td>
+<td>保持默认（<code>C:\Users\&lt;你的用户名&gt;\miniconda3</code>）</td>
+</tr>
+<tr>
+<td>Advanced Options</td>
+<td><strong>两项都不勾</strong>（不要勾 Add to PATH，也不要勾 Register as system Python）</td>
+</tr>
+<tr>
+<td>完成页</td>
+<td>两个勾都取消，点 Finish</td>
+</tr>
+</tbody>
+</table>
+<p><strong>2.3</strong> 关掉所有 PowerShell 窗口，重新开一个，验证：</p>
+<pre><code class="language-powershell">&amp; &quot;$env:USERPROFILE\miniconda3\Scripts\conda.exe&quot; --version
+</code></pre>
+<p>期望：<code>conda 24.x.x</code> 或更高。</p>
+<blockquote>
+<p>安装脚本能自动在常见位置找 conda，<strong>不需要</strong>把 conda 加进 PATH。</p>
+</blockquote>
+<hr>
+<h2 id="3">3. 拿到代码</h2>
+<p><strong>建议放这里</strong>：<code>D:\tools\vesicle-shell</code>（不要放在 OneDrive / 桌面同步目录，会拖慢训练时的文件扫描）。</p>
+<p><strong>方式 A：有 git</strong></p>
+<pre><code class="language-powershell">mkdir D:\tools -Force
+cd D:\tools
+git clone https://github.com/Ouyrch/vesicle-shell.git
+cd vesicle-shell
+</code></pre>
+<p><strong>方式 B：没有 git</strong></p>
+<ol>
+<li>打开 <a href="https://github.com/Ouyrch/vesicle-shell">https://github.com/Ouyrch/vesicle-shell</a>；</li>
+<li>绿色 <strong>Code</strong> 按钮 → <strong>Download ZIP</strong>；</li>
+<li>解压到 <code>D:\tools\</code>，把解压出来的文件夹重命名为 <code>vesicle-shell</code>。</li>
+</ol>
+<p><strong>3.1 验证目录结构</strong></p>
+<pre><code class="language-powershell">cd D:\tools\vesicle-shell
+dir
+</code></pre>
+<p>应能看到这些名字：</p>
+<pre><code>app  configs  docs  tools  vesicle_shell  tests
+install.ps1   run_gui.bat   run_gui.vbs
+README.md     LICENSE       requirements.txt   pyproject.toml
+START_HERE.txt
+</code></pre>
+<p>看不到 <code>install.ps1</code> → 你解压到了下一层目录，用 <code>cd</code> 进去一层再 <code>dir</code>。</p>
+<hr>
+<h2 id="4">4. 一键安装</h2>
+<pre><code class="language-powershell">cd D:\tools\vesicle-shell
+powershell -ExecutionPolicy Bypass -File install.ps1
+</code></pre>
+<h3 id="41">4.1 它会依次做四件事</h3>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>你看到的输出（示例）</th>
+<th>耗时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>找 conda</td>
+<td><code>conda: C:\Users\you\miniconda3\Scripts\conda.exe</code></td>
+<td>秒</td>
+</tr>
+<tr>
+<td>建环境</td>
+<td><code>creating env 'tomo' ...</code></td>
+<td>1–2 分钟</td>
+</tr>
+<tr>
+<td>装依赖</td>
+<td><code>installing requirements ...</code></td>
+<td>3–8 分钟</td>
+</tr>
+<tr>
+<td>装 PyTorch</td>
+<td><code>installing PyTorch (cu121) ...</code></td>
+<td>5–15 分钟</td>
+</tr>
+<tr>
+<td>建快捷方式</td>
+<td><code>shortcut: C:\Users\you\Desktop\vesicle-shell.lnk</code></td>
+<td>秒</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42">4.2 成功的样子</h3>
+<p>最后几行应该是：</p>
+<pre><code>verifying imports ...
+torch 2.5.1+cu121 | cuda available: True
+shortcut: C:\Users\you\Desktop\vesicle-shell.lnk
+
+Done. Start the tool with the desktop shortcut, or:
+  ... conda.exe run -n tomo python app\workbench.py 8765 --open-browser
+</code></pre>
+<p>看到 <code>cuda available: True</code> 就说明 GPU 可用。CPU 机器上显示 <code>False</code> 是<strong>正常的</strong>，能跑，只是慢约 3 倍。</p>
+<h3 id="43">4.3 常用参数</h3>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>什么时候用</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-Cpu</code></td>
+<td>没有 NVIDIA 显卡</td>
+<td><code>... -File install.ps1 -Cpu</code></td>
+</tr>
+<tr>
+<td><code>-EnvName tomo2</code></td>
+<td>一台机器装两个版本</td>
+<td><code>... -EnvName tomo2</code></td>
+</tr>
+<tr>
+<td><code>-SkipTorch</code></td>
+<td>内网镜像，PyTorch 自己装</td>
+<td><code>... -SkipTorch</code></td>
+</tr>
+<tr>
+<td><code>-NoShortcut</code></td>
+<td>不想在桌面放图标</td>
+<td><code>... -NoShortcut</code></td>
+</tr>
+<tr>
+<td><code>-DryRun</code></td>
+<td>只想看它打算做什么</td>
+<td><code>... -DryRun</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="44">4.4 如果失败</h3>
+<table>
+<thead>
+<tr>
+<th>报错</th>
+<th>原因</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>conda not found. Install Miniconda first</code></td>
+<td>没装 conda，或装在非标准路径</td>
+<td>按第 2 章装；或把 <code>conda.exe</code> 所在目录告诉脚本（手动跑第 4.5 节）</td>
+</tr>
+<tr>
+<td><code>conda create failed</code></td>
+<td>网络断、或磁盘满</td>
+<td>换网络重试；<code>conda clean -a</code> 后重试</td>
+</tr>
+<tr>
+<td><code>torch install failed</code></td>
+<td>显卡驱动太旧 / 没有显卡</td>
+<td>加 <code>-Cpu</code> 重跑</td>
+</tr>
+<tr>
+<td><code>dependency install failed</code></td>
+<td>pip 源不通</td>
+<td>换 pypi 镜像后重跑（见 4.5）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="45">4.5 手动安装（脚本跑不通时的等价步骤）</h3>
+<pre><code class="language-powershell"># 1) 建环境
+conda create -y -n tomo python=3.10
+# 2) 装依赖
+conda run --no-capture-output -n tomo python -m pip install -r requirements.txt
+# 3) 装 PyTorch（有显卡用 cu121，没有就把 index-url 换成 .../whl/cpu）
+conda run --no-capture-output -n tomo python -m pip install torch torchvision `
+    --index-url https://download.pytorch.org/whl/cu121
+# 4) 验证
+conda run -n tomo python -c &quot;import torch, yaml, mrcfile, skimage; print('ok', torch.cuda.is_available())&quot;
+</code></pre>
+<hr>
+<h2 id="5">5. 放模型权重</h2>
+<p>仓库里<strong>不含权重</strong>（210 MB）。两种方式选一种。</p>
+<h3 id="51">5.1 下载现成的三种子集成（推荐）</h3>
+<ol>
+<li>打开 <a href="https://github.com/Ouyrch/vesicle-shell/releases">https://github.com/Ouyrch/vesicle-shell/releases</a>；</li>
+<li>下载 <code>vesicle-shell-2.0.0-with-weights.zip</code>（186 MB）；</li>
+<li>解压，把里面的 <code>checkpoints</code> 文件夹整体覆盖到 <code>D:\tools\vesicle-shell\</code>。</li>
+</ol>
+<p><strong>验证</strong>：</p>
+<pre><code class="language-powershell">dir D:\tools\vesicle-shell\checkpoints
+</code></pre>
+<p>应看到三个文件夹：<code>e1_2p5d_t3</code>、<code>seed_2p5d_s13</code>、<code>seed_2p5d_s7</code>，每个里面有 <code>best.pt</code>（约 70 MB）。</p>
+<h3 id="52">5.2 自己训练</h3>
+<p>跳过这一步，直接做第 7、8 章。训练完 <code>checkpoints\&lt;你的模型名&gt;\best.pt</code> 会自动出现。</p>
+<hr>
+<h2 id="6">6. 第一次启动</h2>
+<p>双击桌面 <strong>vesicle-shell</strong> 图标。浏览器会自动打开 <code>http://127.0.0.1:8765</code>。</p>
+<h3 id="61">6.1 界面分区</h3>
+<table>
+<thead>
+<tr>
+<th>区域</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>顶部菜单</td>
+<td>导入数据 / 一键跑通 / 训练 / 预测 / 评分 / napari / 退出</td>
+</tr>
+<tr>
+<td>左侧</td>
+<td>项目树：数据（每个断层图）、模型、预测结果</td>
+</tr>
+<tr>
+<td>中间</td>
+<td>2D 切片视图；勾选「3D 表面」后变 3D</td>
+</tr>
+<tr>
+<td>右侧</td>
+<td>选中对象的属性：阈值、最小对象、拆分粘连等</td>
+</tr>
+<tr>
+<td>底部</td>
+<td>控制台：所有命令与日志都打在这里</td>
+</tr>
+</tbody>
+</table>
+<p>右上角小标签显示 <code>napari 环境缺失</code> 是正常的（napari 是可选的三维查看器）。</p>
+<h3 id="62">6.2 手动启动（想看日志时用）</h3>
+<pre><code class="language-powershell">cd D:\tools\vesicle-shell
+conda run --no-capture-output -n tomo python app\workbench.py 8765 --open-browser
+</code></pre>
+<p>关掉这个窗口 = 关掉工具。</p>
+<h3 id="63">6.3 退出</h3>
+<p>菜单 <strong>退出</strong>，或直接关闭那个命令行窗口。</p>
+<hr>
+<h2 id="7">7. 导入自己的数据</h2>
+<p>菜单 <strong>文件 · 导入数据</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>怎么填</th>
+<th>填错的后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>体名</td>
+<td>唯一、短、英文，如 <code>tomoA</code></td>
+<td>重复会被拒绝</td>
+</tr>
+<tr>
+<td>重建图像</td>
+<td>你的 tomogram（MRC / TIFF）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>标注（可选）</td>
+<td>IMOD 导出的 seg（二值掩膜）；<strong>训练/验证必须给</strong></td>
+<td>不给就只能推理、不能训练</td>
+</tr>
+<tr>
+<td>体素 Å</td>
+<td>重建的像素尺寸，如 <code>8.28,8.28,8.28</code></td>
+<td>错一倍 → 尺寸错 2 倍、体积错 8 倍</td>
+</tr>
+<tr>
+<td>预期厚度</td>
+<td>膜一般 <code>9,22</code>（体素）；颗粒按直径</td>
+<td>只影响标注检查报警，不影响训练</td>
+</tr>
+<tr>
+<td>对比度</td>
+<td>膜比背景<strong>亮</strong>就勾「反向」；不确定就留空</td>
+<td>勾错 → 模型什么都找不到（Dice 0.00）</td>
+</tr>
+<tr>
+<td>用途</td>
+<td>训练 / 验证（留出） / 测试（仅推理）</td>
+<td>弄混 → 验证分虚高，见第 8 章</td>
+</tr>
+</tbody>
+</table>
+<p><strong>导入后看底部控制台</strong>，工具会自动报告两件事：</p>
+<pre><code>检测到膜比背景暗（对比 -3.57）→ 与训练数据同极性，不需要反向
+⚠ 体素 13.48 Å，比模型训练的 8.28 Å 更粗 1.63 倍 ……
+</code></pre>
+<p>第二行是警告：像素尺寸差太多时，先用别的工具重采样到接近 8.28 Å，或者干脆在这份数据上重训。</p>
+<p><strong>命令行等价操作</strong>（批量导入时用）：</p>
+<pre><code class="language-powershell">conda run -n tomo python -m vesicle_shell manifest --manifest manifest.yaml
+</code></pre>
+<hr>
+<h2 id="8">8. 训练</h2>
+<h3 id="81">8.1 最少需要多少数据</h3>
+<table>
+<thead>
+<tr>
+<th>数量</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 个训练体</td>
+<td>能训，但<strong>验证分会比真实泛化高 0.2–0.3</strong>（实测过）</td>
+</tr>
+<tr>
+<td><strong>2 训 + 1 验（推荐起点）</strong></td>
+<td>训练体用来学，验证体只用于选最佳轮次</td>
+</tr>
+<tr>
+<td>3 训 + 1 验 + 1 留出</td>
+<td>能给出可信的留出分，这才适合对外报数</td>
+</tr>
+</tbody>
+</table>
+<h3 id="82">8.2 两种训练方式</h3>
+<p><strong>方式 A：一键跑通（省心）</strong></p>
+<p>菜单 <strong>流程 · 一键跑通</strong> → 填模型名、选评测体 → 确定。
+它会连续做完：训练 → 预测 → 扫阈值 → 评分，并在结束时报出最佳阈值。</p>
+<p><strong>方式 B：命令行（可控）</strong></p>
+<pre><code class="language-powershell">conda run --no-capture-output -n tomo python -m vesicle_shell train --config configs\e1_2p5d.yaml
+</code></pre>
+<h3 id="83">8.3 参数怎么理解</h3>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>默认</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>epochs</code></td>
+<td>60</td>
+<td>整份数据过一遍算一轮；60 轮约 15–25 分钟（RTX 4060 Ti）</td>
+</tr>
+<tr>
+<td><code>samples_per_epoch</code></td>
+<td>800</td>
+<td>每轮抽多少个 patch；数据多时可加大</td>
+</tr>
+<tr>
+<td><code>batch_size</code></td>
+<td>4</td>
+<td>显存不足就降，降到 1 还能跑</td>
+</tr>
+<tr>
+<td><code>patch_size_zyx</code></td>
+<td>1×256×256</td>
+<td>2.5D 只取一层（三个通道是相邻三层）</td>
+</tr>
+<tr>
+<td><code>learning_rate</code></td>
+<td>1e-3</td>
+<td>一般不用改</td>
+</tr>
+<tr>
+<td><code>monitor</code></td>
+<td><code>surface_dice</code></td>
+<td>用验证集的表面重合度挑最佳轮次</td>
+</tr>
+</tbody>
+</table>
+<h3 id="84">8.4 训练期间看什么</h3>
+<p>控制台每 5 轮打一行：</p>
+<pre><code>epoch=015 train_loss=1.3536 dice=0.6374 surface_dice=0.5689 recall=0.5366 precision=0.7848 (volume)
+</code></pre>
+<ul>
+<li><code>train_loss</code> 应该稳定下降（起步 2.x → 收敛 1.0–1.3）；</li>
+<li><code>dice</code> 是<strong>验证体全卷</strong>的分数，不是训练集；</li>
+<li>出现 <code>saved new best checkpoint</code> 说明刷新了最佳；</li>
+<li>60 轮里最佳通常落在第 10–35 轮，之后验证分会回落（过拟合），早停会自动处理。</li>
+</ul>
+<h3 id="85">8.5 训练完的产物</h3>
+<pre><code>checkpoints\&lt;模型名&gt;\best.pt     ← 最佳权重（后面预测用这个）
+checkpoints\&lt;模型名&gt;\last.pt     ← 最后一轮
+runs\ui\&lt;模型名&gt;\config.yaml     ← 这次训练用的完整配置
+</code></pre>
+<hr>
+<h2 id="9">9. 预测 / 扫阈值 / 评分</h2>
+<h3 id="91">9.1 预测</h3>
+<p>界面：左侧选中一个断层图 → 右侧 <strong>预测此体</strong>。</p>
+<p>命令行：</p>
+<pre><code class="language-powershell">conda run -n tomo python -m vesicle_shell predict --config configs\e1_2p5d.yaml
+</code></pre>
+<p>产物在 <code>predictions\&lt;名字&gt;\</code>：<code>&lt;tomo&gt;_shell.mrc</code>（膜壳）、<code>&lt;tomo&gt;_prob.npy</code>（概率图）。</p>
+<h3 id="92">9.2 扫阈值（<strong>别跳过这一步</strong>）</h3>
+<p>界面：右侧 <strong>扫阈值</strong>。</p>
+<pre><code class="language-powershell">conda run -n tomo python tools\thr_scan.py `
+  --prob predictions\ui_tomoA\tomoA_prob.npy --manifest manifest.yaml --tomo tomoA
+</code></pre>
+<p>控制台会打出每个阈值的 Dice / recall / precision，并把最佳值自动填回阈值框。</p>
+<blockquote>
+<p>实测最优点差别很大：自有数据 0.45–0.85 都出现过。<strong>换了数据就重扫，不要继承。</strong></p>
+</blockquote>
+<h3 id="93">9.3 评分</h3>
+<p>界面：右侧 <strong>评分</strong>。</p>
+<pre><code class="language-powershell">conda run -n tomo python tools\regress.py --manifest manifest.yaml `
+  --tomo tomoA --pred predictions\ui_tomoA\tomoA_shell.mrc
+</code></pre>
+<p>读三张表：</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>关心什么</th>
+<th>好/差参考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>膜级</td>
+<td>Dice、recall、precision</td>
+<td>Dice ≥ 0.6 可用；&lt; 0.5 先查极性与阈值</td>
+</tr>
+<tr>
+<td>对象级</td>
+<td>instance F1、体积偏差</td>
+<td>F1 ≥ 0.4 尚可；体积偏差 &gt; 20% 查最小对象设置</td>
+</tr>
+<tr>
+<td>厚度</td>
+<td>预测/标注厚度比</td>
+<td>0.85–1.15 正常；偏离说明阈值没调好</td>
+</tr>
+</tbody>
+</table>
+<h3 id="94">9.4 抽检（交付前必做）</h3>
+<p>菜单 <strong>napari</strong>（装了 napari 才可用），或在 2D 视图里翻几层看叠加图。重点看：膜交汇处、细小结构、边缘。</p>
+<hr>
+<h2 id="10">10. 迁移、升级、卸载</h2>
+<h3 id="101">10.1 换一台电脑</h3>
+<p>带三样东西就够：</p>
+<ol>
+<li>代码目录（或重新 clone）；</li>
+<li><code>checkpoints\</code> 整个文件夹；</li>
+<li><code>manifest.yaml</code> + 你的数据（按清单里的路径放好）。</li>
+</ol>
+<p>新机器上重跑第 4 章安装，其余照旧。</p>
+<h3 id="102">10.2 升级代码</h3>
+<pre><code class="language-powershell">cd D:\tools\vesicle-shell
+git pull
+powershell -ExecutionPolicy Bypass -File install.ps1     # 依赖有更新时跑一次，没有会自动跳过
+</code></pre>
+<h3 id="103">10.3 卸载</h3>
+<pre><code class="language-powershell">conda env remove -n tomo
+</code></pre>
+<p>再删桌面快捷方式和代码目录。工具只在 <code>app\server.log</code> 写日志，不碰系统目录。</p>
+<hr>
+<h2 id="11">11. 故障排查（按症状查）</h2>
+<table>
+<thead>
+<tr>
+<th>症状</th>
+<th>最可能的原因</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>双击快捷方式没反应</td>
+<td>环境被改名/删除，或代码目录搬了家</td>
+<td>看 <code>app\server.log</code> 最后几行；重跑 <code>install.ps1</code></td>
+</tr>
+<tr>
+<td>浏览器打开是空白</td>
+<td>端口被占用</td>
+<td>换端口：<code>python app\workbench.py 8770 --open-browser</code></td>
+</tr>
+<tr>
+<td>界面显示"0 个对象"</td>
+<td>① 极性反了 ② 阈值太高 ③ 最小对象太大</td>
+<td>先看导入时的极性提示；再扫阈值；再把最小对象降到 300 试</td>
+</tr>
+<tr>
+<td>训练一开始报 <code>expect_preprocess_id</code></td>
+<td>清单 <code>preprocess_id</code> 与配置不一致</td>
+<td>两者改成同一个字符串</td>
+</tr>
+<tr>
+<td><code>CUDA out of memory</code></td>
+<td>显存不足</td>
+<td>配置里 <code>batch_size: 1</code>，<code>patch_size_zyx: [1,128,128]</code></td>
+</tr>
+<tr>
+<td>Dice 一直是 0.0</td>
+<td>几乎都是<strong>极性</strong>问题</td>
+<td>清单里给该体加 <code>invert: true</code>（或去掉），重测</td>
+</tr>
+<tr>
+<td>膜被画得很胖（厚度比 &gt; 1.3）</td>
+<td>像素尺寸比训练数据粗</td>
+<td>重采样到 8.28 Å，或在该数据上重训</td>
+</tr>
+<tr>
+<td>训练很慢（&gt; 10 分钟/轮）</td>
+<td>数据在机械硬盘/网络盘</td>
+<td>把数据放 SSD，或配置里开 <code>cache_in_memory: true</code></td>
+</tr>
+<tr>
+<td>中文路径报错</td>
+<td>少数库对非 ASCII 路径敏感</td>
+<td>数据与导出路径改英文，界面本身支持中文</td>
+</tr>
+<tr>
+<td><code>ModuleNotFoundError: vesicle_shell</code></td>
+<td>不在代码目录下运行</td>
+<td>先 <code>cd</code> 到 <code>vesicle-shell</code> 再执行</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="12">12. 交接给别人时的一句话</h2>
+<blockquote>
+<p>解压 <code>vesicle-shell-2.0.0-with-weights.zip</code>，在这个目录里跑
+<code>powershell -ExecutionPolicy Bypass -File install.ps1</code>，然后双击桌面图标。
+用之前先看 <code>docs/capability_and_limits.pdf</code>——膜的面积/体积可以报，<strong>囊泡计数与尺寸分布还不能</strong>。</p>
+</blockquote>
+<hr>
+<p><em>本教程对应 vesicle-shell 2.0.0。命令在 Windows 10/11 + PowerShell 5.1 上实测通过。</em></p>
+</body></html>

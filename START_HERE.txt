@@ -1,0 +1,26 @@
+VESICLE-SHELL 2.0.0  —  START HERE
+==================================
+
+安装步骤（详细版：docs\DEPLOYMENT_GUIDE.md，可打印版：docs\DEPLOYMENT_GUIDE.pdf）
+
+1. 解压到任意英文路径，例如 D:\tools\vesicle-shell
+2. 在这个目录里打开 PowerShell，执行：
+
+     powershell -ExecutionPolicy Bypass -File install.ps1
+
+   - 没有 NVIDIA 显卡：加 -Cpu
+   - 已经装了 conda：脚本会自动复用或新建环境 tomo
+3. 装完双击桌面图标 "vesicle-shell"（无黑窗口），浏览器会自动打开
+4. 界面里：文件 -> 导入数据，然后 流程 -> 一键跑通
+
+包里有什么
+- app\            图形界面（workbench.py + index.html）
+- vesicle_shell\  库：io/清单/训练/推理/后处理/实例/评分/导出
+- tools\          命令行工具：predict_one, regress, thr_scan, import_public ...
+- configs\        训练配方
+- docs\           能力边界说明（capability_and_limits）、本安装教程、lumen 标注指南
+- tests\          24 项合成测试（pytest，不需要数据）
+- checkpoints\    模型权重（只有 -with-weights 版本才带）
+
+用之前请先读 docs\capability_and_limits.pdf：
+膜的面积/体积分数量化可以直接用；囊泡计数与尺寸分布目前还不能作为结论发布。

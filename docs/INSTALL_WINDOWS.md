@@ -1,5 +1,9 @@
 # Windows 安装部署（实验室其他电脑）
 
+> 需要"每一步都带期望输出、按症状查表"的完整版：
+> **[`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md)** / [`DEPLOYMENT_GUIDE.pdf`](DEPLOYMENT_GUIDE.pdf)。
+> 本文是简版速查。
+
 目标：另一台 Windows 10/11 电脑上，从零到能跑自己的断层图，全程约 20–40 分钟（取决于网速）。
 
 ## 0. 前提
