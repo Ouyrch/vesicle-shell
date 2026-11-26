@@ -15,6 +15,17 @@ but the pipeline is dataset-agnostic: import your own volumes, train, predict, s
 
 ---
 
+## What it looks like
+
+| 2D slice with the prediction overlaid | 3D surface view |
+|---|---|
+| ![](docs/screenshots/ui_overview.png) | ![](docs/screenshots/ui_3d.png) |
+| Project tree (left), slice viewer (centre), editable parameters (right), job log (bottom). Overlay colours: **green** = matches the annotation, **red** = extra membrane the model found, **yellow** = missed. | Voxel shell rendered as a surface with a 100 nm scale bar; azimuth/elevation are draggable, and the z-clip slider cuts into the volume. |
+
+*(The interface is in Chinese; the numbers behind it are the ones in `reports/`.)*
+
+---
+
 ## What it does
 
 ```
