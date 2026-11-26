@@ -359,10 +359,10 @@ GT) -> bodies -> CSV/STL. Add a `regress` job only once the volume is annotated.
 双击桌面（或仓库根目录）的 **`囊泡分割工具`** 快捷方式：无任何黑色命令行窗口，
 浏览器自动打开 `http://127.0.0.1:8765`。
 
-- 快捷方式 = `pythonw.exe app\server.py 8765 --open-browser`，工作目录为仓库根；
+- 快捷方式 = `pythonw.exe app\workbench.py 8765 --open-browser`，工作目录为仓库根；
 - 启动痕迹与错误写入 `app/server.log`（pythonw 没有控制台，崩溃时靠它排查）；
-- 界面右下角有 **退出工具** 按钮，不需要去任务管理器结束进程；
-- `启动工具.bat` 仍保留（带控制台，排查问题用）。
+- 菜单 **退出** 即可结束进程，不需要去任务管理器；
+- 需要看日志时用 `run_gui.bat`（带控制台）或直接 `python app\workbench.py 8765`。
 
 - 左侧选重建体（自动从 manifest 读取，标出 val/train 与是否有标注）、调阈值；
 - **一键全流程** = 预测膜 → 派生囊泡体 → 导出 CSV/STL → 出预览图（有标注时）；

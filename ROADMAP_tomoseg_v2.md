@@ -2,8 +2,7 @@
 title: tomoseg v2 — 依托 my_segmentation_tool2 的实施路线（IMOD 在环版）
 type: 技术方案 / 实施计划
 created: 2026-11-03
-status: v2.0 — 取代《方案_cryo-ET分割工具_调研总结与自研路线.md》的 §4 路线部分；§2 的 Amira 拆解仍然有效，作为背景资料保留
-supersedes: 方案_cryo-ET分割工具_调研总结与自研路线.md 的 M0–M8 里程碑与 §3.3–§3.9 数据/UI 设计
+status: v2.0 — 由本节路线取代早期的调研方案文档（已移除）；其中的 Amira 界面拆解结论已并入本文 §2
 ---
 
 # tomoseg v2 实施路线（IMOD 在环）
