@@ -1,0 +1,16 @@
+# Normalise line endings so the repo behaves the same on Windows and Linux.
+* text=auto eol=lf
+
+# Windows-specific scripts must keep CRLF to run from cmd/PowerShell without surprises.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.vbs text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets: never diff, never convert.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.pt  binary
+*.mrc binary
+*.rec binary
